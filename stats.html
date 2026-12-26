@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Statistiques</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  
+  /* Sélecteur de période */
+  .period-selector {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .period-btn {
+    padding: 6px 12px; font-size: 0.75rem; background: #0a1628;
+    border: 2px solid #0f3460; border-radius: 6px; cursor: pointer;
+    color: #a0a0a0; font-weight: bold; transition: all 0.2s;
+  }
+  .period-btn:hover { border-color: #f0c040; }
+  .period-btn.active { background: #f0c040; color: #1a1a2e; border-color: #f0c040; }
+  
+  /* Bento stats */
+  .bento-grid {
+    display: grid; grid-template-columns: 1fr; gap: 8px;
+  }
+  @media (min-width: 700px) { .bento-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .bento-grid { grid-template-columns: repeat(4, 1fr); } }
+  .bento-box {
+    background: #0f3460; padding: 12px; border-radius: 8px; text-align: center;
+  }
+  .bento-box .num { font-size: 1.5rem; color: #f0c040; font-weight: bold; }
+  .bento-box .lbl { font-size: 0.7rem; color: #a0a0a0; margin-top: 4px; }
+  .bento-box .delta { font-size: 0.7rem; margin-top: 4px; }
+  .bento-box .delta.up { color: #22c55e; }
+  .bento-box .delta.down { color: #ef4444; }
+  .bento-box .delta.same { color: #6b7280; }
+  
+  /* Bar chart horizontal */
+  .bar-chart {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .bar-row {
+    display: flex; align-items: center; gap: 8px; font-size: 0.8rem;
+  }
+  .bar-label { width: 60px; color: #c0c0c0; flex-shrink: 0; }
+  .bar-track {
+    flex: 1; background: #0a1628; height: 18px; border-radius: 4px;
+    overflow: hidden; position: relative;
+  }
+  .bar-track-fill {
+    height: 100%; border-radius: 4px; transition: width 0.3s;
+  }
+  .bar-value { width: 45px; text-align: right; color: #f0c040; font-weight: bold; white-space: nowrap; }
+  
+  /* Histogramme vertical (jours / heures) */
+  .histogram {
+    display: flex; align-items: flex-end; gap: 3px;
+    height: 120px; padding: 10px 0; border-bottom: 1px solid #0f3460;
+  }
+  .histo-bar {
+    flex: 1; background: linear-gradient(180deg, #3b82f6, #1e3a5f);
+    border-radius: 3px 3px 0 0; min-height: 2px;
+    position: relative; transition: height 0.3s;
+    cursor: pointer;
+  }
+  .histo-bar:hover { background: linear-gradient(180deg, #f0c040, #e8a020); }
+  .histo-bar.today { background: linear-gradient(180deg, #f0c040, #e8a020); }
+  .histo-bar .histo-tip {
+    position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    background: #16213e; color: #f0c040; padding: 2px 6px;
+    border-radius: 4px; font-size: 0.65rem; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    margin-bottom: 4px; z-index: 10;
+  }
+  .histo-bar:hover .histo-tip { opacity: 1; }
+  .histo-labels {
+    display: flex; gap: 3px; margin-top: 4px;
+  }
+  .histo-label {
+    flex: 1; text-align: center; font-size: 0.65rem; color: #6b7280;
+  }
+  
+  /* Records */
+  .record-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  @media (min-width: 700px) { .record-grid { grid-template-columns: repeat(3, 1fr); } }
+  .record-box {
+    background: #0f3460; padding: 10px; border-radius: 8px;
+  }
+  .record-box .record-label { font-size: 0.7rem; color: #a0a0a0; margin-bottom: 4px; }
+  .record-box .record-value { font-size: 1rem; color: #f0c040; font-weight: bold; }
+  .record-box .record-detail { font-size: 0.7rem; color: #6b7280; margin-top: 2px; }
+  
+  /* Courbe XP */
+  .xp-chart {
+    display: flex; align-items: flex-end; gap: 2px;
+    height: 100px; padding: 10px 0;
+  }
+  .xp-bar {
+    flex: 1; background: linear-gradient(180deg, #f0c040, #e8a020);
+    border-radius: 2px 2px 0 0; min-height: 2px;
+    transition: height 0.3s; position: relative;
+  }
+  .xp-bar:hover { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+  .xp-bar .xp-tip {
+    position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    background: #16213e; color: #f0c040; padding: 2px 6px;
+    border-radius: 4px; font-size: 0.65rem; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    margin-bottom: 4px; z-index: 10;
+  }
+  .xp-bar:hover .xp-tip { opacity: 1; }
+  
+  /* Répartition matin/après-midi/soir */
+  .time-split {
+    display: flex; gap: 8px;
+  }
+  .time-block {
+    flex: 1; padding: 10px; border-radius: 8px; text-align: center;
+    background: #0f3460;
+  }
+  .time-block .num { font-size: 1.2rem; font-weight: bold; }
+  .time-block .lbl { font-size: 0.7rem; color: #a0a0a0; margin-top: 2px; }
+  .time-block.morning .num { color: #fbbf24; }
+  .time-block.afternoon .num { color: #3b82f6; }
+  .time-block.evening .num { color: #a78bfa; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  
+  <div class="grid">
+    <!-- Sélecteur de période -->
+    <div class="card full-width">
+      <div class="section-title">📊 Période d'analyse</div>
+      <div class="period-selector" id="periodSelector"></div>
+    </div>
+    
+    <!-- Bento stats -->
+    <div class="card full-width">
+      <div class="section-title">
+        <span>📈 Vue d'ensemble</span>
+        <span class="period-info" id="overviewInfo"></span>
+      </div>
+      <div class="bento-grid" id="bentoGrid"></div>
+    </div>
+    
+    <!-- Répartition par catégorie -->
+    <div class="card">
+      <div class="section-title">📊 Répartition par catégorie</div>
+      <div class="bar-chart" id="categoryChart"></div>
+    </div>
+    
+    <!-- Répartition par jour de la semaine -->
+    <div class="card">
+      <div class="section-title">📅 Activité par jour de la semaine</div>
+      <div class="histogram" id="weekdayHistogram"></div>
+      <div class="histo-labels">
+        <div class="histo-label">Lun</div>
+        <div class="histo-label">Mar</div>
+        <div class="histo-label">Mer</div>
+        <div class="histo-label">Jeu</div>
+        <div class="histo-label">Ven</div>
+        <div class="histo-label">Sam</div>
+        <div class="histo-label">Dim</div>
+      </div>
+    </div>
+    
+    <!-- Répartition par heure -->
+    <div class="card">
+      <div class="section-title">🕐 Activité par heure</div>
+      <div class="histogram" id="hourHistogram"></div>
+      <div class="histo-labels" style="font-size:0.55rem;">
+        <div class="histo-label">0h</div>
+        <div class="histo-label">4h</div>
+        <div class="histo-label">8h</div>
+        <div class="histo-label">12h</div>
+        <div class="histo-label">16h</div>
+        <div class="histo-label">20h</div>
+      </div>
+    </div>
+    
+    <!-- Records -->
+    <div class="card full-width">
+      <div class="section-title">🏆 Records et séries</div>
+      <div class="record-grid" id="recordGrid"></div>
+    </div>
+    
+    <!-- Courbe XP -->
+    <div class="card full-width">
+      <div class="section-title">
+        <span>📈 XP gagné par jour (30 derniers jours)</span>
+        <span class="period-info" id="xpChartInfo"></span>
+      </div>
+      <div class="xp-chart" id="xpChart"></div>
+    </div>
+    
+    <!-- Répartition temporelle -->
+    <div class="card full-width">
+      <div class="section-title">🌅 Répartition matin / après-midi / soir</div>
+      <div class="time-split" id="timeSplit"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+// ===== SÉLECTEUR DE PÉRIODE =====
+const PERIODS = [
+  { key: '7', label: '7 jours', days: 7 },
+  { key: '30', label: '30 jours', days: 30 },
+  { key: '90', label: '90 jours', days: 90 },
+  { key: 'all', label: 'Tout', days: 99999 }
+];
+let currentPeriod = '30';
+
+function setPeriod(key) {
+  currentPeriod = key;
+  render();
+}
+
+// ===== HELPERS =====
+function getPeriodDays() {
+  const p = PERIODS.find(x => x.key === currentPeriod);
+  return p ? p.days : 30;
+}
+
+function getPeriodStartKey() {
+  const days = getPeriodDays();
+  const today = new Date();
+  today.setDate(today.getDate() - days);
+  return today.toISOString().slice(0, 10);
+}
+
+function inPeriod(dateStr) {
+  const start = getPeriodStartKey();
+  return dateStr >= start;
+}
+
+function countActions(activity) {
+  if (!activity) return 0;
+  return (activity.habits || 0) + (activity.strength || 0) + (activity.weekly || 0) + (activity.monthly || 0) + (activity.expeditions || 0);
+}
+
+// ===== BENTO =====
+function computeBento() {
+  const stats = state.stats.activityByDate || {};
+  
+  // Période actuelle
+  let totalActions = 0, totalDays = 0;
+  let totalHabits = 0, totalStrength = 0, totalWeekly = 0, totalMonthly = 0, totalExpeditions = 0;
+  
+  Object.entries(stats).forEach(([date, a]) => {
+    if (!inPeriod(date)) return;
+    totalActions += countActions(a);
+    totalHabits += a.habits || 0;
+    totalStrength += a.strength || 0;
+    totalWeekly += a.weekly || 0;
+    totalMonthly += a.monthly || 0;
+    totalExpeditions += a.expeditions || 0;
+    totalDays++;
+  });
+  
+  // Période précédente (même durée, décalée)
+  const days = getPeriodDays();
+  const prevStart = new Date();
+  prevStart.setDate(prevStart.getDate() - days * 2);
+  const prevEnd = new Date();
+  prevEnd.setDate(prevEnd.getDate() - days);
+  const prevStartKey = prevStart.toISOString().slice(0, 10);
+  const prevEndKey = prevEnd.toISOString().slice(0, 10);
+  
+  let prevTotalActions = 0, prevTotalHabits = 0, prevTotalStrength = 0;
+  Object.entries(stats).forEach(([date, a]) => {
+    if (date >= prevStartKey && date < prevEndKey) {
+      prevTotalActions += countActions(a);
+      prevTotalHabits += a.habits || 0;
+      prevTotalStrength += a.strength || 0;
+    }
+  });
+  
+  function delta(current, previous) {
+    if (previous === 0) return current > 0 ? { value: '+∞', class: 'up' } : { value: '—', class: 'same' };
+    const pct = Math.round(((current - previous) / previous) * 100);
+    if (pct > 0) return { value: `+${pct}%`, class: 'up' };
+    if (pct < 0) return { value: `${pct}%`, class: 'down' };
+    return { value: '0%', class: 'same' };
+  }
+  
+  return {
+    totalActions, totalHabits, totalStrength, totalWeekly, totalMonthly, totalExpeditions,
+    totalDays,
+    avgPerDay: totalDays > 0 ? (totalActions / totalDays).toFixed(1) : '0',
+    deltaActions: delta(totalActions, prevTotalActions),
+    deltaHabits: delta(totalHabits, prevTotalHabits),
+    deltaStrength: delta(totalStrength, prevTotalStrength)
+  };
+}
+
+// ===== RÉPARTITION PAR CATÉGORIE =====
+function computeCategoryChart() {
+  const stats = state.stats.activityByDate || {};
+  const totals = { habits: 0, strength: 0, weekly: 0, monthly: 0, expeditions: 0 };
+  Object.entries(stats).forEach(([date, a]) => {
+    if (!inPeriod(date)) return;
+    Object.keys(totals).forEach(k => totals[k] += a[k] || 0);
+  });
+  
+  const maxVal = Math.max(1, ...Object.values(totals));
+  const colors = {
+    habits: '#22c55e',
+    strength: '#3b82f6',
+    weekly: '#f0c040',
+    monthly: '#a78bfa',
+    expeditions: '#ef4444'
+  };
+  const labels = {
+    habits: 'Habitudes',
+    strength: 'Renfo',
+    weekly: 'Hebdo',
+    monthly: 'Mensuel',
+    expeditions: 'Expéditions'
+  };
+  
+  const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  
+  return sorted.map(([key, val]) => `
+    <div class="bar-row">
+      <span class="bar-label">${labels[key]}</span>
+      <div class="bar-track">
+        <div class="bar-track-fill" style="width:${(val / maxVal * 100)}%;background:${colors[key]}"></div>
+      </div>
+      <span class="bar-value">${val}</span>
+    </div>
+  `).join('');
+}
+
+// ===== HISTOGRAMME PAR JOUR DE LA SEMAINE =====
+function computeWeekdayHistogram() {
+  const stats = state.stats.activityByDate || {};
+  const byDay = [0,0,0,0,0,0,0]; // 0 = lundi
+  Object.entries(stats).forEach(([date, a]) => {
+    if (!inPeriod(date)) return;
+    const day = new Date(date + 'T00:00:00').getDay();
+    const idx = day === 0 ? 6 : day - 1;
+    byDay[idx] += countActions(a);
+  });
+  
+  const maxVal = Math.max(1, ...byDay);
+  const todayIdx = todayDayIndex();
+  
+  return byDay.map((val, i) => `
+    <div class="histo-bar ${i === todayIdx ? 'today' : ''}" style="height:${(val / maxVal * 100)}%">
+      <div class="histo-tip">${DAY_FULL[i]} : ${val}</div>
+    </div>
+  `).join('');
+}
+
+// ===== HISTOGRAMME PAR HEURE =====
+function computeHourHistogram() {
+  const stats = state.stats.activityByDate || {};
+  const byHour = Array(24).fill(0);
+  
+  // Basé sur activityLog (les heures exactes)
+  (state.activityLog || []).forEach(entry => {
+    const dateKey = entry.date.slice(0, 10);
+    if (!inPeriod(dateKey)) return;
+    const hour = new Date(entry.date).getHours();
+    byHour[hour]++;
+  });
+  
+  const maxVal = Math.max(1, ...byHour);
+  const currentHour = new Date().getHours();
+  
+  return byHour.map((val, i) => `
+    <div class="histo-bar ${i === currentHour ? 'today' : ''}" style="height:${Math.max(2, val / maxVal * 100)}%">
+      <div class="histo-tip">${i}h : ${val}</div>
+    </div>
+  `).join('');
+}
+
+// ===== RECORDS =====
+function computeRecords() {
+  const stats = state.stats.activityByDate || {};
+  
+  // Série d'activité actuelle
+  let activeStreak = 0;
+  let checkDate = new Date();
+  while (true) {
+    const key = checkDate.toISOString().slice(0, 10);
+    const a = stats[key];
+    if (a && countActions(a) > 0) {
+      activeStreak++;
+      checkDate.setDate(checkDate.getDate() - 1);
+    } else break;
+  }
+  
+  // Meilleure série d'activité jamais atteinte
+  const allDates = Object.keys(stats).sort();
+  let bestActiveStreak = 0, currentRun = 0, lastDate = null;
+  allDates.forEach(d => {
+    if (lastDate === null) { currentRun = 1; lastDate = d; return; }
+    const prev = new Date(lastDate + 'T00:00:00');
+    const curr = new Date(d + 'T00:00:00');
+    const diffDays = Math.round((curr - prev) / 86400000);
+    if (diffDays === 1) {
+      currentRun++;
+    } else {
+      if (currentRun > bestActiveStreak) bestActiveStreak = currentRun;
+      currentRun = 1;
+    }
+    lastDate = d;
+  });
+  if (currentRun > bestActiveStreak) bestActiveStreak = currentRun;
+  
+  // Plus longue période sans activité (gap)
+  let longestGap = 0;
+  if (allDates.length > 1) {
+    for (let i = 1; i < allDates.length; i++) {
+      const prev = new Date(allDates[i-1] + 'T00:00:00');
+      const curr = new Date(allDates[i] + 'T00:00:00');
+      const gap = Math.round((curr - prev) / 86400000) - 1;
+      if (gap > longestGap) longestGap = gap;
+    }
+  }
+  
+  // Record d'actions par jour
+  let recordActions = 0, recordActionsDate = '—';
+  Object.entries(stats).forEach(([date, a]) => {
+    const c = countActions(a);
+    if (c > recordActions) { recordActions = c; recordActionsDate = date; }
+  });
+  
+  return {
+    activeStreak,
+    bestActiveStreak,
+    longestGap,
+    recordActions,
+    recordActionsDate,
+    bestStreak: state.stats.bestStreak || 0,
+    currentStreak: state.streak || 0
+  };
+}
+
+// ===== COURBE XP PAR JOUR =====
+function computeXpChart() {
+  // On reconstruit l'XP gagné par jour à partir de l'activityLog
+  // Chaque entry a un "detail" qui contient "+X XP" ou "+X XP"
+  // Format : "+25XP · +10🪙" ou "+60XP · +30🪙"
+  const xpByDay = {};
+  const today = new Date();
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    xpByDay[d.toISOString().slice(0, 10)] = 0;
+  }
+  
+  (state.activityLog || []).forEach(entry => {
+    const dateKey = entry.date.slice(0, 10);
+    if (!(dateKey in xpByDay)) return;
+    // Extraire le nombre d'XP du detail
+    const match = (entry.detail || '').match(/\+(\d+)\s*XP/);
+    if (match) xpByDay[dateKey] += parseInt(match[1]);
+  });
+  
+  const values = Object.values(xpByDay);
+  const maxVal = Math.max(1, ...values);
+  const keys = Object.keys(xpByDay);
+  
+  return keys.map((date, i) => `
+    <div class="xp-bar" style="height:${Math.max(2, values[i] / maxVal * 100)}%">
+      <div class="xp-tip">${date.slice(5)} : +${values[i]} XP</div>
+    </div>
+  `).join('');
+}
+
+// ===== RÉPARTITION TEMPORELLE =====
+function computeTimeSplit() {
+  let morning = 0, afternoon = 0, evening = 0;
+  (state.activityLog || []).forEach(entry => {
+    const dateKey = entry.date.slice(0, 10);
+    if (!inPeriod(dateKey)) return;
+    const hour = new Date(entry.date).getHours();
+    if (hour >= 5 && hour < 12) morning++;
+    else if (hour >= 12 && hour < 18) afternoon++;
+    else evening++;
+  });
+  return { morning, afternoon, evening };
+}
+
+// ===== RENDU =====
+function render() {
+  renderCharacterHeader();
+  renderTabs('stats');
+  
+  // Sélecteur période
+  document.getElementById('periodSelector').innerHTML = PERIODS.map(p =>
+    `<div class="period-btn ${currentPeriod === p.key ? 'active' : ''}" onclick="setPeriod('${p.key}')">${p.label}</div>`
+  ).join('');
+  
+  // Bento
+  const b = computeBento();
+  const periodLabel = PERIODS.find(p => p.key === currentPeriod).label;
+  document.getElementById('overviewInfo').textContent = `Sur ${periodLabel}`;
+  document.getElementById('bentoGrid').innerHTML = `
+    <div class="bento-box">
+      <div class="num">${b.totalActions}</div>
+      <div class="lbl">Actions totales</div>
+      <div class="delta ${b.deltaActions.class}">${b.deltaActions.value} vs période préc.</div>
+    </div>
+    <div class="bento-box">
+      <div class="num">${b.avgPerDay}</div>
+      <div class="lbl">Actions / jour</div>
+    </div>
+    <div class="bento-box">
+      <div class="num">${b.totalHabits}</div>
+      <div class="lbl">Habitudes</div>
+      <div class="delta ${b.deltaHabits.class}">${b.deltaHabits.value} vs période préc.</div>
+    </div>
+    <div class="bento-box">
+      <div class="num">${b.totalStrength}</div>
+      <div class="lbl">Séances renfo</div>
+      <div class="delta ${b.deltaStrength.class}">${b.deltaStrength.value} vs période préc.</div>
+    </div>
+  `;
+  
+  // Catégories
+  document.getElementById('categoryChart').innerHTML = computeCategoryChart();
+  
+  // Jours de la semaine
+  document.getElementById('weekdayHistogram').innerHTML = computeWeekdayHistogram();
+  
+  // Heures
+  document.getElementById('hourHistogram').innerHTML = computeHourHistogram();
+  
+  // Records
+  const r = computeRecords();
+  document.getElementById('recordGrid').innerHTML = `
+    <div class="record-box">
+      <div class="record-label">Série d'activité actuelle</div>
+      <div class="record-value">${r.activeStreak} jour${r.activeStreak > 1 ? 's' : ''}</div>
+    </div>
+    <div class="record-box">
+      <div class="record-label">Meilleure série d'activité</div>
+      <div class="record-value">${r.bestActiveStreak} jour${r.bestActiveStreak > 1 ? 's' : ''}</div>
+    </div>
+    <div class="record-box">
+      <div class="record-label">Plus longue pause</div>
+      <div class="record-value">${r.longestGap} jour${r.longestGap > 1 ? 's' : ''}</div>
+    </div>
+    <div class="record-box">
+      <div class="record-label">Record actions / jour</div>
+      <div class="record-value">${r.recordActions}</div>
+      <div class="record-detail">${r.recordActionsDate !== '—' ? 'le ' + r.recordActionsDate : '—'}</div>
+    </div>
+    <div class="record-box">
+      <div class="record-label">Série habitudes actuelle</div>
+      <div class="record-value">${r.currentStreak} jour${r.currentStreak > 1 ? 's' : ''}</div>
+    </div>
+    <div class="record-box">
+      <div class="record-label">Meilleure série habitudes</div>
+      <div class="record-value">${r.bestStreak} jour${r.bestStreak > 1 ? 's' : ''}</div>
+    </div>
+  `;
+  
+  // Courbe XP
+  document.getElementById('xpChart').innerHTML = computeXpChart();
+  
+  // Répartition temporelle
+  const t = computeTimeSplit();
+  const total = t.morning + t.afternoon + t.evening || 1;
+  document.getElementById('timeSplit').innerHTML = `
+    <div class="time-block morning">
+      <div class="num">${t.morning}</div>
+      <div class="lbl">Matin (5h-12h)</div>
+      <div style="font-size:0.7rem;color:#a0a0a0;margin-top:4px;">${Math.round(t.morning / total * 100)}%</div>
+    </div>
+    <div class="time-block afternoon">
+      <div class="num">${t.afternoon}</div>
+      <div class="lbl">Après-midi (12h-18h)</div>
+      <div style="font-size:0.7rem;color:#a0a0a0;margin-top:4px;">${Math.round(t.afternoon / total * 100)}%</div>
+    </div>
+    <div class="time-block evening">
+      <div class="num">${t.evening}</div>
+      <div class="lbl">Soir (18h-5h)</div>
+      <div style="font-size:0.7rem;color:#a0a0a0;margin-top:4px;">${Math.round(t.evening / total * 100)}%</div>
+    </div>
+  `;
+}
+
+// ===== INIT =====
+load();
+render();
+</script>
+</body>
+</html>

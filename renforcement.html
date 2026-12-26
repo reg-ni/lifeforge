@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Renforcement</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  button.danger { background: #ef4444; color: #fff; }
+  button.danger:hover { background: #dc2626; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  
+  .session-picker { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .session-btn { flex: 1; min-width: 120px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0a1628; border: 2px solid #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; user-select: none; }
+  .session-btn:hover { border-color: #f0c040; }
+  .session-btn.active { background: #1e3a5f; border-color: #f0c040; color: #f0c040; }
+  .session-btn .icon { font-size: 1rem; margin-right: 4px; }
+  
+  .session-banner { background: linear-gradient(135deg, #1e3a5f, #0f3460); border: 2px solid #f0c040; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .session-banner h3 { color: #f0c040; font-size: 0.95rem; margin-bottom: 6px; }
+  .session-banner .focus { font-size: 0.75rem; color: #93c5fd; font-style: italic; }
+  .session-banner .meta { font-size: 0.7rem; color: #a0a0a0; margin-top: 6px; }
+  
+  /* Mode guidé */
+  .guided-container { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0; }
+  .guided-progress { font-size: 0.8rem; color: #93c5fd; text-align: center; }
+  .guided-progress .big { font-size: 1.4rem; color: #f0c040; font-weight: bold; }
+  .guided-phase { font-size: 0.9rem; color: #a0a0a0; text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+  .guided-exercise-name { font-size: 1.3rem; color: #f0c040; font-weight: bold; text-align: center; }
+  .guided-variant { font-size: 0.8rem; color: #93c5fd; font-style: italic; text-align: center; }
+  .guided-note { font-size: 0.75rem; color: #a0a0a0; text-align: center; max-width: 400px; }
+  .guided-target { font-size: 2.5rem; color: #f0c040; font-weight: bold; text-align: center; margin: 10px 0; }
+  .guided-target.reps { font-size: 2rem; }
+  .guided-target .unit { font-size: 1rem; color: #a0a0a0; margin-left: 6px; }
+  .guided-timer-circle { position: relative; width: 180px; height: 180px; margin: 10px auto; }
+  .guided-timer-circle svg { transform: rotate(-90deg); }
+  .guided-timer-circle .bg { fill: none; stroke: #0a1628; stroke-width: 12; }
+  .guided-timer-circle .fg { fill: none; stroke: #f0c040; stroke-width: 12; stroke-linecap: round; }
+  .guided-timer-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  .guided-timer-text .time { font-size: 2rem; font-weight: bold; color: #f0c040; }
+  .guided-timer-text .label { font-size: 0.7rem; color: #a0a0a0; }
+  .guided-rest-ring .fg { stroke: #3b82f6; }
+  .guided-rest-ring .time { color: #3b82f6; }
+  .guided-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .guided-actions button { padding: 12px 24px; font-size: 1rem; }
+  .guided-actions button.big { padding: 16px 32px; font-size: 1.1rem; }
+  .guided-finish { text-align: center; padding: 20px 0; }
+  .guided-finish .big-emoji { font-size: 4rem; margin-bottom: 10px; }
+  .guided-finish .title { font-size: 1.3rem; color: #f0c040; font-weight: bold; margin-bottom: 10px; }
+  .guided-finish .rewards { font-size: 1rem; color: #93c5fd; margin-bottom: 20px; }
+  .history-week { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #0f3460; border-radius: 6px; margin-bottom: 6px; font-size: 0.8rem; gap: 8px; }
+  .history-week .week-label { color: #c0c0c0; flex: 1; }
+  .history-week .week-score { color: #f0c040; font-weight: bold; }
+  .history-week .week-badge { font-size: 0.9rem; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .stat-box { background: #0f3460; padding: 10px; border-radius: 8px; text-align: center; }
+  .stat-box .num { font-size: 1.2rem; color: #f0c040; font-weight: bold; }
+  .stat-box .lbl { font-size: 0.7rem; color: #a0a0a0; margin-top: 2px; }
+  .goal-card { background: #0a1628; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #0f3460; }
+  .goal-row { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 6px; gap: 8px; }
+  .goal-label { color: #c0c0c0; }
+  .goal-value { color: #f0c040; font-weight: bold; white-space: nowrap; }
+  .goal-bar-bg { background: #16213e; height: 8px; border-radius: 4px; overflow: hidden; }
+  .goal-bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #22c55e); border-radius: 4px; transition: width 0.4s; }
+  .goal-card.achieved { border-color: #f0c040; }
+  .goal-card.achieved .goal-label { color: #f0c040; }
+  .session-footer { display: flex; gap: 8px; margin-top: 12px; }
+  .session-footer button { flex: 1; }
+  .btn-cancel-session { background: transparent; border: 2px solid #ef4444; color: #ef4444; }
+  .btn-cancel-session:hover { background: #ef444422; border-color: #ef4444; color: #ef4444; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid">
+    <div class="card full-width">
+      <div class="section-title">🏋️ Choisis ta séance</div>
+      <div class="session-picker" id="sessionPicker"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">📈 Objectifs long terme</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="num" id="statTractions">0</div><div class="lbl">Tractions strictes max</div></div>
+        <div class="stat-box"><div class="num" id="statPompes">0</div><div class="lbl">Pompes max</div></div>
+        <div class="stat-box"><div class="num" id="statPlanche">0s</div><div class="lbl">Planche max</div></div>
+        <div class="stat-box"><div class="num" id="statWallSit">0s</div><div class="lbl">Wall sit max</div></div>
+      </div>
+      <div id="goalsList"></div>
+    </div>
+    <div class="card full-width">
+      <div class="section-title">
+        <span>⚡ Séance en cours</span>
+        <span class="period-info" id="sessionInfo"></span>
+      </div>
+      <div id="sessionBanner"></div>
+      <div id="guidedContainer"></div>
+      <div class="session-footer" id="sessionFooter" style="display:none;">
+        <button class="btn-cancel-session" onclick="cancelSession()">✕ Annuler la séance</button>
+      </div>
+    </div>
+    <div class="card full-width">
+      <div class="section-title">📜 Historique des séances</div>
+      <div id="strengthHistory"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+const PREP_TIME = 5;
+const AUTO_PROGRESS_THRESHOLD = 2;
+const AUTO_PROGRESS_THRESHOLD_S = 15;
+
+// ===== SÉANCES =====
+const SESSIONS = [
+  { key: 'NONE', icon: '🤸', label: 'Sans matériel' },
+  { key: 'TRX', icon: '🪢', label: 'TRX' },
+  { key: 'DUMBBELL', icon: '🏋️', label: 'Haltère 12kg' },
+  { key: 'ALL', icon: '💪', label: 'Tout' }
+];
+
+// Programme commun (mêmes exercices, variantes selon matériel)
+function buildSession(sessionKey) {
+  const baseExercises = [
+    {
+      key: 'pompes', name: 'Pompes', objective: 'pompes', unit: 'reps',
+      tiers: [
+        { label: 'Palier 1', sets: 3, reps: 8, note: 'Tempo contrôlé, descente 3s', restBetweenSets: 90, restAfterExercise: 120 },
+        { label: 'Palier 2', sets: 3, reps: 12, note: 'Tempo contrôlé', restBetweenSets: 90, restAfterExercise: 120 },
+        { label: 'Palier 3', sets: 3, reps: 15, note: 'Pieds surélevés ou descente 3s', restBetweenSets: 90, restAfterExercise: 120 },
+        { label: 'Palier 4', sets: 4, reps: 15, note: 'Objectif 30 pompes', restBetweenSets: 90, restAfterExercise: 120 }
+      ],
+      variants: {
+        NONE: 'Pompes classiques (tempo contrôlé)',
+        TRX: 'Pompes TRX',
+        DUMBBELL: 'Pompes classiques (tempo contrôlé)',
+        ALL: 'Pompes TRX'
+      }
+    },
+    {
+      key: 'dips', name: 'Dips', objective: null, unit: 'reps',
+      tiers: [
+        { label: 'Palier 1', sets: 3, reps: 6, note: 'Chaise stable, descente contrôlée', restBetweenSets: 90, restAfterExercise: 120 },
+        { label: 'Palier 2', sets: 3, reps: 10, note: 'Descente contrôlée', restBetweenSets: 90, restAfterExercise: 120 },
+        { label: 'Palier 3', sets: 3, reps: 12, note: 'Descente 3s', restBetweenSets: 90, restAfterExercise: 120 },
+        { label: 'Palier 4', sets: 4, reps: 12, note: 'Jambes surélevées', restBetweenSets: 90, restAfterExercise: 120 }
+      ],
+      variants: {
+        NONE: 'Dips sur chaise',
+        TRX: 'Dips TRX',
+        DUMBBELL: 'Dips sur chaise',
+        ALL: 'Dips TRX'
+      }
+    },
+    {
+      key: 'planche', name: 'Planche', objective: 'planche', unit: 's',
+      tiers: [
+        { label: 'Palier 1', sets: 3, reps: 30, note: 'Bassin neutre, corps aligné', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 2', sets: 3, reps: 45, note: 'Bassin neutre', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 3', sets: 3, reps: 60, note: 'Bassin neutre', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 4', sets: 3, reps: 90, note: 'Objectif 2 min d\'affilée', restBetweenSets: 60, restAfterExercise: 90 }
+      ],
+      variants: {
+        NONE: 'Planche avant-bras',
+        TRX: 'Planche TRX',
+        DUMBBELL: 'Planche avant-bras',
+        ALL: 'Planche TRX'
+      }
+    },
+    {
+      key: 'wallsit', name: 'Chaise contre le mur', objective: 'wallsit', unit: 's',
+      tiers: [
+        { label: 'Palier 1', sets: 3, reps: 30, note: 'Cuisses à 90°', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 2', sets: 3, reps: 60, note: 'Cuisses à 90°', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 3', sets: 3, reps: 90, note: 'Cuisses à 90°', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 4', sets: 3, reps: 120, note: 'Objectif 2 min', restBetweenSets: 60, restAfterExercise: 90 }
+      ],
+      variants: {
+        NONE: 'Wall sit (chaise contre le mur)',
+        TRX: 'Wall sit TRX',
+        DUMBBELL: 'Wall sit avec haltère',
+        ALL: 'Wall sit avec haltère'
+      }
+    },
+    {
+      key: 'tirage', name: 'Tirage (dos)', objective: 'tractions', unit: 'reps',
+      tiers: [
+        { label: 'Palier 1', sets: 3, reps: 5, note: 'Lève bras et jambes, tiens 5s', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 2', sets: 3, reps: 8, note: 'Lève bras et jambes, tiens 5s', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 3', sets: 4, reps: 8, note: 'Tractions strictes visées (si barre)', restBetweenSets: 60, restAfterExercise: 90 },
+        { label: 'Palier 4', sets: 4, reps: 8, note: 'Tractions poitrine (si barre)', restBetweenSets: 60, restAfterExercise: 90 }
+      ],
+      variants: {
+        NONE: 'Superman au sol',
+        TRX: 'Rowing TRX',
+        DUMBBELL: 'Rowing unilatéral haltère 12kg',
+        ALL: 'Rowing TRX'
+      }
+    },
+    {
+      key: 'releves', name: 'Relevés de genoux', objective: null, unit: 'reps',
+      tiers: [
+        { label: 'Palier 1', sets: 3, reps: 8, note: 'Sans te balancer', restBetweenSets: 60, restAfterExercise: 0 },
+        { label: 'Palier 2', sets: 3, reps: 12, note: 'Sans te balancer', restBetweenSets: 60, restAfterExercise: 0 },
+        { label: 'Palier 3', sets: 3, reps: 12, note: 'Genoux jusqu\'à la poitrine', restBetweenSets: 60, restAfterExercise: 0 }
+      ],
+      variants: {
+        NONE: 'Relevés de genoux au sol',
+        TRX: 'Relevés de genoux suspendu (TRX)',
+        DUMBBELL: 'Relevés de genoux suspendu (barre)',
+        ALL: 'Relevés de genoux suspendu (TRX)'
+      }
+    }
+  ];
+  
+  // Adapter les variantes selon le matériel disponible
+  const availableEquip = sessionKey === 'ALL' ? ['trx', 'dumbbell'] : 
+                         sessionKey === 'NONE' ? ['none'] :
+                         sessionKey === 'TRX' ? ['trx'] :
+                         ['dumbbell'];
+  
+  return baseExercises.map(ex => {
+    // Choisir la variante selon le matériel
+    let variant;
+    if (sessionKey === 'ALL') {
+      // Pour "tout", on utilise TRX en priorité
+      variant = ex.variants.TRX;
+    } else {
+      variant = ex.variants[sessionKey];
+    }
+    return {
+      key: ex.key, name: ex.name, objective: ex.objective, unit: ex.unit,
+      tiers: ex.tiers, variant, variantReason: sessionKey === 'ALL' ? 'TRX (tout matériel)' : SESSIONS.find(s => s.key === sessionKey).label
+    };
+  });
+}
+
+function pickCurrentSession() {
+  return state.strength.currentSessionKey || 'NONE';
+}
+
+function setCurrentSession(key) {
+  state.strength.currentSessionKey = key;
+  save(); renderStrength();
+}
+
+function getExerciseState(sessionKey, exerciseKey) {
+  if (!state.strength.exerciseState[sessionKey]) state.strength.exerciseState[sessionKey] = {};
+  if (!state.strength.exerciseState[sessionKey][exerciseKey]) state.strength.exerciseState[sessionKey][exerciseKey] = { tier: 0 };
+  return state.strength.exerciseState[sessionKey][exerciseKey];
+}
+
+// ===== SÉANCE GUIDÉE =====
+function startSession() {
+  const sessionKey = pickCurrentSession();
+  const sessionDef = buildSession(sessionKey);
+  const exercises = sessionDef.map(ex => {
+    const exState = getExerciseState(sessionKey, ex.key);
+    const tier = ex.tiers[Math.min(exState.tier, ex.tiers.length - 1)];
+    return {
+      key: ex.key, name: ex.name,
+      variant: ex.variant, variantReason: ex.variantReason,
+      unit: ex.unit, objective: ex.objective,
+      tierLabel: tier.label,
+      sets: tier.sets, reps: tier.reps, note: tier.note,
+      restBetweenSets: tier.restBetweenSets || 60,
+      restAfterExercise: tier.restAfterExercise || 90,
+      completedSets: 0,
+      exceededThresholdCount: 0
+    };
+  });
+  state.strength.guidedSession = {
+    type: sessionKey,
+    exercises,
+    currentExerciseIdx: 0,
+    currentSet: 1,
+    phase: 'prep',
+    phaseStartedAt: Date.now(),
+    exerciseStartedAt: null,
+    restEndsAt: null,
+    restDuration: 0,
+    startedAt: Date.now()
+  };
+  save(); renderStrength();
+}
+
+function cancelSession() {
+  if (state.prefs.confirmBeforeDelete && !confirm("Annuler la séance en cours ?\n\nLes séries déjà validées seront perdues.")) return;
+  state.strength.guidedSession = null;
+  showToast("Séance annulée");
+  save(); renderStrength();
+}
+
+function completeSet(actualReps) {
+  const session = state.strength.guidedSession;
+  if (!session) return;
+  const ex = session.exercises[session.currentExerciseIdx];
+  
+  if (ex.objective) {
+    const val = actualReps !== undefined ? actualReps : ex.reps;
+    state.strength.objectives[ex.objective] = Math.max(state.strength.objectives[ex.objective] || 0, val);
+  }
+  
+  const target = ex.reps;
+  const threshold = ex.unit === 's' ? target + AUTO_PROGRESS_THRESHOLD_S : target + AUTO_PROGRESS_THRESHOLD;
+  if (actualReps !== undefined && actualReps >= threshold) {
+    ex.exceededThresholdCount++;
+  }
+  
+  ex.completedSets++;
+  
+  if (ex.completedSets >= ex.sets) {
+    const isLastExercise = session.currentExerciseIdx >= session.exercises.length - 1;
+    
+    if (ex.exceededThresholdCount >= ex.sets && ex.unit === 'reps') {
+      const exState = getExerciseState(session.type, ex.key);
+      const progEx = buildSession(session.type).find(e => e.key === ex.key);
+      if (exState.tier < progEx.tiers.length - 1) {
+        exState.tier++;
+        showToast(`🎯 Palier validé ! ${ex.name} → ${progEx.tiers[exState.tier].label}`);
+      } else {
+        showToast(`🏆 Dernier palier atteint sur ${ex.name} !`);
+      }
+    }
+    
+    if (isLastExercise) {
+      session.phase = 'done';
+      session.phaseStartedAt = Date.now();
+      save(); renderStrength();
+      return;
+    }
+    
+    if (ex.restAfterExercise > 0) {
+      session.phase = 'rest';
+      session.restEndsAt = Date.now() + ex.restAfterExercise * 1000;
+      session.restDuration = ex.restAfterExercise;
+      session.phaseStartedAt = Date.now();
+      session.nextAction = 'next_exercise';
+      save(); renderStrength();
+      return;
+    }
+    
+    session.currentExerciseIdx++;
+    session.currentSet = 1;
+    session.phase = 'prep';
+    session.phaseStartedAt = Date.now();
+    save(); renderStrength();
+    return;
+  }
+  
+  if (ex.restBetweenSets > 0) {
+    session.phase = 'rest';
+    session.restEndsAt = Date.now() + ex.restBetweenSets * 1000;
+    session.restDuration = ex.restBetweenSets;
+    session.phaseStartedAt = Date.now();
+    session.nextAction = 'next_set';
+    save(); renderStrength();
+    return;
+  }
+  
+  session.currentSet++;
+  session.phase = 'prep';
+  session.phaseStartedAt = Date.now();
+  save(); renderStrength();
+}
+
+function skipRest() {
+  const session = state.strength.guidedSession;
+  if (!session || session.phase !== 'rest') return;
+  session.restEndsAt = Date.now();
+  save(); renderStrength();
+}
+
+function nextStep() {
+  const session = state.strength.guidedSession;
+  if (!session) return;
+  if (session.phase === 'prep') {
+    session.phase = 'exercise';
+    session.phaseStartedAt = Date.now();
+    session.exerciseStartedAt = Date.now();
+    save(); renderStrength();
+  } else if (session.phase === 'rest') {
+    skipRest();
+  }
+}
+
+function finishSession() {
+  const session = state.strength.guidedSession;
+  if (!session) return;
+  const totalSets = session.exercises.reduce((sum, ex) => sum + ex.sets, 0);
+  const doneSets = session.exercises.reduce((sum, ex) => sum + ex.completedSets, 0);
+  const isComplete = doneSets >= totalSets;
+  
+  let xp = 0, gold = 0;
+  if (isComplete) { xp = 50; gold = 25; }
+  else if (doneSets > 0) { xp = Math.round(50 * doneSets / totalSets); gold = Math.round(25 * doneSets / totalSets); }
+  if (xp > 0) { rewardXP(xp); rewardGold(gold); }
+  
+  state.strength.sessionHistory.unshift({
+    date: new Date().toISOString().slice(0, 10),
+    type: session.type,
+    exercises: session.exercises.map(e => ({
+      key: e.key, name: e.name, variant: e.variant, tier: e.tierLabel,
+      sets: e.sets, reps: e.reps, completedSets: e.completedSets, validated: e.completedSets >= e.sets
+    })),
+    xp, gold
+  });
+  state.strength.sessionHistory = state.strength.sessionHistory.slice(0, 20);
+  state.strength.guidedSession = null;
+  state.stats.strengthSessions++;
+  logActivity('strength', `Séance ${SESSIONS.find(s => s.key === session.type)?.label || session.type} terminée`, `+${xp}XP · +${gold}🪙`);
+  checkAchievements();
+  showToast(`💪 Séance terminée ! +${xp} XP · +${gold} 🪙`);
+  save(); renderStrength();
+}
+
+// ===== RENDU =====
+function renderStrength() {
+  renderCharacterHeader();
+  renderTabs('strength');
+  
+  // Sélecteur de séance
+  const picker = document.getElementById('sessionPicker');
+  const currentKey = pickCurrentSession();
+  picker.innerHTML = SESSIONS.map(s => `
+    <div class="session-btn ${s.key === currentKey ? 'active' : ''}" onclick="setCurrentSession('${s.key}')">
+      <span class="icon">${s.icon}</span>${s.label}
+    </div>
+  `).join('');
+  
+  // Objectifs
+  const obj = state.strength.objectives;
+  document.getElementById('statTractions').textContent = obj.tractions || 0;
+  document.getElementById('statPompes').textContent = obj.pompes || 0;
+  document.getElementById('statPlanche').textContent = (obj.planche || 0) + 's';
+  document.getElementById('statWallSit').textContent = (obj.wallsit || 0) + 's';
+  document.getElementById('goalsList').innerHTML = OBJECTIVES.map(o => {
+    const val = obj[o.key] || 0;
+    const pct = Math.min(100, (val / o.target) * 100);
+    const achieved = val >= o.target;
+    return `
+      <div class="goal-card ${achieved ? 'achieved' : ''}">
+        <div class="goal-row">
+          <span class="goal-label">${achieved ? '🏆 ' : ''}${o.label}</span>
+          <span class="goal-value">${val}${o.unit === 's' ? 's' : ''} / ${o.target}${o.unit === 's' ? 's' : ''}</span>
+        </div>
+        <div class="goal-bar-bg"><div class="goal-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join('');
+  
+  const session = state.strength.guidedSession;
+  const sessionInfo = document.getElementById('sessionInfo');
+  const sessionBanner = document.getElementById('sessionBanner');
+  const container = document.getElementById('guidedContainer');
+  const sessionFooter = document.getElementById('sessionFooter');
+  
+  if (!session) {
+    const sessionDef = buildSession(currentKey);
+    const label = SESSIONS.find(s => s.key === currentKey).label;
+    sessionInfo.textContent = `Prochaine : ${label}`;
+    sessionBanner.innerHTML = `
+      <h3>💪 ${label}</h3>
+      <div class="focus">${sessionDef.length} exercices · ${sessionDef.map(e => e.name).join(', ')}</div>
+      <div class="meta">Clique sur "Démarrer" pour lancer la séance guidée</div>
+    `;
+    container.innerHTML = `<button onclick="startSession()" style="width:100%;padding:12px;">🚀 Démarrer la séance ${label}</button>`;
+    sessionFooter.style.display = 'none';
+  } else {
+    sessionInfo.textContent = SESSIONS.find(s => s.key === session.type)?.label || session.type;
+    sessionBanner.innerHTML = `
+      <h3>💪 ${SESSIONS.find(s => s.key === session.type)?.label || session.type}</h3>
+      <div class="meta">Démarrée à ${new Date(session.startedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
+    `;
+    sessionFooter.style.display = 'flex';
+    
+    if (session.phase === 'done') {
+      const totalSets = session.exercises.reduce((s, e) => s + e.sets, 0);
+      const doneSets = session.exercises.reduce((s, e) => s + e.completedSets, 0);
+      const isComplete = doneSets >= totalSets;
+      const xp = isComplete ? 50 : Math.round(50 * doneSets / totalSets);
+      const gold = isComplete ? 25 : Math.round(25 * doneSets / totalSets);
+      container.innerHTML = `
+        <div class="guided-finish">
+          <div class="big-emoji">${isComplete ? '🏆' : '💪'}</div>
+          <div class="title">${isComplete ? 'Séance terminée !' : 'Séance partielle'}</div>
+          <div class="rewards">+${xp} XP · +${gold} 🪙</div>
+          <button class="big" onclick="finishSession()">✅ Valider la séance</button>
+        </div>
+      `;
+      return;
+    }
+    
+    const ex = session.exercises[session.currentExerciseIdx];
+    
+    if (session.phase === 'prep') {
+      const elapsed = (Date.now() - session.phaseStartedAt) / 1000;
+      const remaining = Math.max(0, PREP_TIME - elapsed);
+      if (remaining <= 0) {
+        session.phase = 'exercise';
+        session.phaseStartedAt = Date.now();
+        session.exerciseStartedAt = Date.now();
+        save(); renderStrength();
+        return;
+      }
+      container.innerHTML = `
+        <div class="guided-container">
+          <div class="guided-progress">Série ${session.currentSet}/${ex.sets} · Exercice ${session.currentExerciseIdx + 1}/${session.exercises.length}</div>
+          <div class="guided-phase">Prépare-toi</div>
+          <div class="guided-exercise-name">${ex.name}</div>
+          <div class="guided-variant">${ex.variant}</div>
+          <div class="guided-note">${ex.note}</div>
+          <div class="guided-timer-circle">
+            <svg width="180" height="180">
+              <circle class="bg" cx="90" cy="90" r="78"></circle>
+              <circle class="fg" id="prepRing" cx="90" cy="90" r="78" style="stroke-dasharray:490;stroke-dashoffset:490;"></circle>
+            </svg>
+            <div class="guided-timer-text">
+              <div class="time" id="prepTime">${Math.ceil(remaining)}</div>
+              <div class="label">secondes</div>
+            </div>
+          </div>
+          <div class="guided-actions">
+            <button class="big" onclick="nextStep()">▶ Démarrer maintenant</button>
+          </div>
+        </div>
+      `;
+    } else if (session.phase === 'exercise') {
+      if (ex.unit === 's') {
+        const elapsed = session.exerciseStartedAt ? (Date.now() - session.exerciseStartedAt) / 1000 : 0;
+        const remaining = Math.max(0, ex.reps - elapsed);
+        const pct = Math.min(100, (elapsed / ex.reps) * 100);
+        const isDone = remaining <= 0;
+        container.innerHTML = `
+          <div class="guided-container">
+            <div class="guided-progress">Série ${session.currentSet}/${ex.sets} · Exercice ${session.currentExerciseIdx + 1}/${session.exercises.length}</div>
+            <div class="guided-phase">${isDone ? '✓ Temps écoulé !' : 'En cours'}</div>
+            <div class="guided-exercise-name">${ex.name}</div>
+            <div class="guided-variant">${ex.variant}</div>
+            <div class="guided-note">${ex.note}</div>
+            <div class="guided-timer-circle">
+              <svg width="180" height="180">
+                <circle class="bg" cx="90" cy="90" r="78"></circle>
+                <circle class="fg" id="exRing" cx="90" cy="90" r="78" style="stroke-dasharray:490;stroke-dashoffset:${490 - pct * 4.9};${isDone ? 'stroke:#22c55e;' : ''}"></circle>
+              </svg>
+              <div class="guided-timer-text">
+                <div class="time" id="exTime">${isDone ? '✓' : Math.ceil(remaining)}${isDone ? '' : 's'}</div>
+                <div class="label">${isDone ? 'Terminé' : 'restant'}</div>
+              </div>
+            </div>
+            <div class="guided-target">${ex.reps}s<span class="unit">cible</span></div>
+            <div class="guided-actions">
+              <button class="big" onclick="completeSet(${ex.reps})" style="${isDone ? 'background:#22c55e;' : ''}">✅ Valider</button>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="guided-container">
+            <div class="guided-progress">Série ${session.currentSet}/${ex.sets} · Exercice ${session.currentExerciseIdx + 1}/${session.exercises.length}</div>
+            <div class="guided-phase">À faire</div>
+            <div class="guided-exercise-name">${ex.name}</div>
+            <div class="guided-variant">${ex.variant}</div>
+            <div class="guided-note">${ex.note}</div>
+            <div class="guided-target reps">${ex.reps}<span class="unit">reps</span></div>
+            <div class="guided-actions">
+              <button class="big" onclick="completeSet(${ex.reps})">✅ Fait (${ex.reps} reps)</button>
+              <button class="secondary" onclick="completeSet(${ex.reps + 2})">💪 Plus facile (+2)</button>
+            </div>
+          </div>
+        `;
+      }
+    } else if (session.phase === 'rest') {
+      const remaining = Math.max(0, session.restEndsAt - Date.now());
+      const pct = session.restDuration > 0 ? ((session.restDuration * 1000 - remaining) / (session.restDuration * 1000)) * 100 : 100;
+      const isDone = remaining <= 0;
+      if (isDone) {
+        if (session.nextAction === 'next_set') {
+          session.currentSet++;
+          session.phase = 'prep';
+          session.phaseStartedAt = Date.now();
+        } else if (session.nextAction === 'next_exercise') {
+          session.currentExerciseIdx++;
+          session.currentSet = 1;
+          session.phase = 'prep';
+          session.phaseStartedAt = Date.now();
+        }
+        save(); renderStrength();
+        return;
+      }
+      const nextEx = session.nextAction === 'next_exercise' 
+        ? session.exercises[session.currentExerciseIdx + 1]
+        : ex;
+      container.innerHTML = `
+        <div class="guided-container">
+          <div class="guided-progress">${session.nextAction === 'next_exercise' ? 'Exercice suivant' : 'Série suivante'}</div>
+          <div class="guided-phase">⏸️ Repos</div>
+          <div class="guided-exercise-name">${nextEx ? nextEx.name : '—'}</div>
+          <div class="guided-note">${session.nextAction === 'next_exercise' ? 'Prépare le prochain exercice' : 'Récupère avant la série suivante'}</div>
+          <div class="guided-timer-circle guided-rest-ring">
+            <svg width="180" height="180">
+              <circle class="bg" cx="90" cy="90" r="78"></circle>
+              <circle class="fg" id="restRing" cx="90" cy="90" r="78" style="stroke-dasharray:490;stroke-dashoffset:${490 - pct * 4.9};"></circle>
+            </svg>
+            <div class="guided-timer-text">
+              <div class="time" id="restTime">${Math.ceil(remaining / 1000)}s</div>
+              <div class="label">restant</div>
+            </div>
+          </div>
+          <div class="guided-actions">
+            <button class="big" onclick="skipRest()">⏭️ Passer le repos</button>
+          </div>
+        </div>
+      `;
+    }
+  }
+  
+  // Historique
+  const historyEl = document.getElementById('strengthHistory');
+  if (state.strength.sessionHistory.length === 0) {
+    historyEl.innerHTML = '<div class="empty-msg">Aucune séance terminée pour l\'instant.</div>';
+  } else {
+    historyEl.innerHTML = state.strength.sessionHistory.slice(0, 8).map(s => {
+      const validatedCount = s.exercises.filter(e => e.validated).length;
+      const total = s.exercises.length;
+      const label = SESSIONS.find(x => x.key === s.type)?.label || s.type;
+      return `
+        <div class="history-week">
+          <span class="week-label">${s.date.slice(5)} · ${label}</span>
+          <span class="week-score">${validatedCount}/${total}</span>
+          <span class="week-badge">${validatedCount === total ? '🏆' : ''}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+// ===== MISE À JOUR DES CHRONOS SANS TOUCHER AU DOM =====
+function updateTimersOnly() {
+  const session = state.strength.guidedSession;
+  if (!session) return;
+  
+  if (session.phase === 'prep') {
+    const elapsed = (Date.now() - session.phaseStartedAt) / 1000;
+    const remaining = Math.max(0, PREP_TIME - elapsed);
+    const prepTime = document.getElementById('prepTime');
+    const prepRing = document.getElementById('prepRing');
+    if (prepTime) prepTime.textContent = Math.ceil(remaining);
+    if (prepRing) prepRing.style.strokeDashoffset = 490 - (remaining / PREP_TIME) * 490;
+    
+    if (remaining <= 0) {
+      session.phase = 'exercise';
+      session.phaseStartedAt = Date.now();
+      session.exerciseStartedAt = Date.now();
+      save(); renderStrength();
+    }
+  } else if (session.phase === 'exercise') {
+    const ex = session.exercises[session.currentExerciseIdx];
+    if (ex.unit === 's' && session.exerciseStartedAt) {
+      const elapsed = (Date.now() - session.exerciseStartedAt) / 1000;
+      const remaining = Math.max(0, ex.reps - elapsed);
+      const pct = Math.min(100, (elapsed / ex.reps) * 100);
+      const exTime = document.getElementById('exTime');
+      const exRing = document.getElementById('exRing');
+      if (exTime) exTime.textContent = remaining <= 0 ? '✓' : Math.ceil(remaining) + 's';
+      if (exRing) {
+        exRing.style.strokeDashoffset = 490 - pct * 4.9;
+        if (remaining <= 0) exRing.style.stroke = '#22c55e';
+      }
+    }
+  } else if (session.phase === 'rest') {
+    const remaining = Math.max(0, session.restEndsAt - Date.now());
+    const pct = session.restDuration > 0 ? ((session.restDuration * 1000 - remaining) / (session.restDuration * 1000)) * 100 : 100;
+    const restTime = document.getElementById('restTime');
+    const restRing = document.getElementById('restRing');
+    if (restTime) restTime.textContent = Math.ceil(remaining / 1000) + 's';
+    if (restRing) restRing.style.strokeDashoffset = 490 - pct * 4.9;
+    
+    if (remaining <= 0) {
+      if (session.nextAction === 'next_set') {
+        session.currentSet++;
+        session.phase = 'prep';
+        session.phaseStartedAt = Date.now();
+      } else if (session.nextAction === 'next_exercise') {
+        session.currentExerciseIdx++;
+        session.currentSet = 1;
+        session.phase = 'prep';
+        session.phaseStartedAt = Date.now();
+      }
+      save(); renderStrength();
+    }
+  }
+}
+
+// ===== INIT =====
+load();
+// Si une ancienne séance A/B est en cours, on la convertit en séance FULL
+if (state.strength.currentSession === 'A' || state.strength.currentSession === 'B') {
+  state.strength.currentSessionKey = 'NONE';
+  state.strength.currentSession = 'FULL';
+  save();
+}
+renderStrength();
+
+// Intervalle qui ne met à jour QUE les chronos (pas le DOM complet)
+setInterval(updateTimersOnly, 200);
+</script>
+</body>
+</html>

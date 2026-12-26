@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Habitudes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .habit-item { display: flex; align-items: center; gap: 10px; background: #0f3460; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; transition: all 0.2s; }
+  .habit-item.done { opacity: 0.5; }
+  .habit-item.done .habit-name { text-decoration: line-through; }
+  .habit-check { width: 28px; height: 28px; border: 2px solid #f0c040; border-radius: 6px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #f0c040; font-weight: bold; flex-shrink: 0; }
+  .habit-check:hover { background: #f0c04022; }
+  .habit-name { flex: 1; font-size: 0.95rem; }
+  .habit-reward { font-size: 0.75rem; color: #a0a0a0; }
+  .weekly-item { background: #0f3460; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 2px solid transparent; }
+  .weekly-item.complete { border-color: #f0c040; }
+  .weekly-item.bonus { border-color: #a78bfa; }
+  .weekly-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+  .weekly-name { font-size: 0.95rem; font-weight: bold; flex: 1; }
+  .weekly-count { font-size: 0.85rem; color: #f0c040; font-weight: bold; white-space: nowrap; }
+  .weekly-count.bonus { color: #a78bfa; }
+  .weekly-bar-bg { background: #0a1628; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 6px; position: relative; }
+  .weekly-bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #22c55e); border-radius: 5px; transition: width 0.3s; }
+  .weekly-item.complete .weekly-bar-fill { background: linear-gradient(90deg, #f0c040, #e8a020); }
+  .weekly-item.bonus .weekly-bar-fill { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+  .weekly-target-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .days-row { display: flex; gap: 4px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+  .day-pill { width: 22px; height: 22px; border-radius: 50%; font-size: 0.65rem; display: flex; align-items: center; justify-content: center; background: #0a1628; color: #6b7280; font-weight: bold; border: 1px solid #0a1628; }
+  .day-pill.suggested { background: #1e3a5f; color: #93c5fd; border-color: #3b82f6; }
+  .day-pill.today { box-shadow: 0 0 0 2px #f0c040; }
+  .day-pill.today.suggested { background: #f0c040; color: #1a1a2e; }
+  .today-hint { font-size: 0.7rem; color: #f0c040; margin-left: 6px; }
+  .weekly-actions { display: flex; gap: 6px; }
+  .weekly-actions button { flex: 1; padding: 6px 10px; font-size: 0.8rem; }
+  button.plus { background: #22c55e; color: #0a1628; }
+  button.plus:hover { background: #16a34a; }
+  button.plus.bonus { background: #a78bfa; color: #0a1628; }
+  button.plus.bonus:hover { background: #7c3aed; }
+  button.minus { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.minus:hover { border-color: #ef4444; color: #ef4444; }
+  .badge { display: inline-block; background: #f0c040; color: #1a1a2e; font-size: 0.65rem; padding: 2px 7px; border-radius: 10px; font-weight: bold; margin-left: 6px; vertical-align: middle; }
+  .badge.bonus { background: #a78bfa; color: #1a1a2e; }
+  .badge.suggest { background: #3b82f6; color: #fff; }
+  .badge.linked { background: #22c55e; color: #0a1628; }
+  input[type="text"], input[type="number"], textarea { padding: 10px; background: #0a1628; border: 2px solid #0f3460; border-radius: 8px; color: #e0e0e0; font-family: inherit; font-size: 0.9rem; }
+  input[type="text"] { width: 100%; }
+  input[type="number"] { width: 80px; }
+  input:focus, textarea:focus { outline: none; border-color: #f0c040; }
+  select { padding: 10px; background: #0a1628; border: 2px solid #0f3460; border-radius: 8px; color: #e0e0e0; font-family: inherit; font-size: 0.85rem; }
+  select:focus { outline: none; border-color: #f0c040; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .shop-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #0a1628; font-size: 0.85rem; }
+  .shop-item:last-child { border-bottom: none; }
+  .shop-item .name { color: #c0c0c0; }
+  .shop-item button { padding: 4px 12px; font-size: 0.75rem; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .form-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .form-row input[type="text"] { flex: 1; min-width: 120px; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  .history-week { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #0f3460; border-radius: 6px; margin-bottom: 6px; font-size: 0.8rem; gap: 8px; }
+  .history-week .week-label { color: #c0c0c0; flex: 1; }
+  .history-week .week-score { color: #f0c040; font-weight: bold; }
+  .history-week .week-badge { font-size: 0.9rem; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  .session-details { margin-top: 8px; padding: 8px; background: #0a1628; border-radius: 6px; font-size: 0.75rem; color: #a0a0a0; }
+  .session-details summary { cursor: pointer; color: #6b7280; }
+  .session-details summary:hover { color: #f0c040; }
+  .session-list { margin-top: 6px; }
+  .session-entry { padding: 4px 0; border-bottom: 1px solid #0f3460; display: flex; justify-content: space-between; gap: 8px; }
+  .session-entry:last-child { border-bottom: none; }
+  .session-date { color: #6b7280; }
+  .session-note { color: #c0c0c0; flex: 1; text-align: right; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 2000; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #16213e; border: 2px solid #f0c040; border-radius: 12px; padding: 20px; max-width: 420px; width: 90%; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { color: #f0c040; font-size: 1rem; margin-bottom: 12px; }
+  .modal label { display: block; font-size: 0.8rem; color: #a0a0a0; margin-bottom: 4px; }
+  .modal input, .modal textarea { width: 100%; padding: 8px; margin-bottom: 10px; background: #0a1628; border: 2px solid #0f3460; border-radius: 6px; color: #e0e0e0; font-family: inherit; font-size: 0.85rem; }
+  .modal textarea { resize: vertical; min-height: 50px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-actions button { padding: 8px 16px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid">
+    <div class="card">
+      <div class="section-title">
+        <span>📅 Quêtes hebdomadaires</span>
+        <span class="period-info" id="weekInfo"></span>
+      </div>
+      <div id="weeklyList"></div>
+      <div class="form-row">
+        <input type="text" id="weeklyInput" placeholder="Ex: Course à pied" maxlength="30">
+        <input type="number" id="weeklyTarget" placeholder="Fois" min="1" max="7" value="2">
+      </div>
+      <div class="form-row">
+        <select id="weeklyLink" style="flex:1;min-width:120px;">
+          <option value="">🔗 Lier à une mensuelle...</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div style="font-size:0.75rem;color:#6b7280;margin-bottom:4px;width:100%;">Jours suggérés (optionnel) :</div>
+        <div id="dayPicker" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
+      </div>
+      <button onclick="addWeekly()">+ Ajouter une quête hebdo</button>
+    </div>
+    <div class="card">
+      <div class="section-title">
+        <span>🗓️ Quêtes mensuelles</span>
+        <span class="period-info" id="monthInfo"></span>
+      </div>
+      <div id="monthlyList"></div>
+      <div class="form-row">
+        <input type="text" id="monthlyInput" placeholder="Ex: 8 séances de course" maxlength="30">
+        <input type="number" id="monthlyTarget" placeholder="Fois" min="1" max="31" value="8">
+      </div>
+      <button onclick="addMonthly()">+ Ajouter une quête mensuelle</button>
+    </div>
+    <div class="card">
+      <div class="section-title">📋 Quêtes du jour</div>
+      <div id="habitList"></div>
+      <input type="text" id="habitInput" placeholder="Nouvelle habitude (ex: Sport 30min)" maxlength="30" style="margin-bottom:8px;">
+      <button onclick="addHabit()">+ Ajouter</button>
+    </div>
+    <div class="card">
+      <div class="section-title">📊 Historique (8 dernières semaines)</div>
+      <div id="historyList"></div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <button class="secondary" onclick="resetAll()">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="sessionModal">
+  <div class="modal">
+    <h3 id="modalTitle">Détails de la séance</h3>
+    <label>Durée (min)</label>
+    <input type="number" id="sessionDuration" placeholder="ex: 30" min="0">
+    <label>Note (optionnel)</label>
+    <textarea id="sessionNote" placeholder="Sensations, distance, météo..." maxlength="200"></textarea>
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeSessionModal()">Annuler</button>
+      <button onclick="confirmSession()">Valider la séance</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+// ===== HABITUDES =====
+function addHabit() {
+  const input = document.getElementById('habitInput');
+  const name = input.value.trim();
+  if (!name) return;
+  state.habits.push({ id: Date.now(), name, xp: 20, gold: 8, done: false });
+  input.value = '';
+  save();
+  render();
+}
+
+function toggleHabit(id) {
+  const habit = state.habits.find(h => h.id === id);
+  if (!habit || habit.done) return;
+  habit.done = true;
+  rewardXP(habit.xp);
+  rewardGold(habit.gold);
+  const today = new Date().toDateString();
+  if (state.lastCompleteDate !== today) { state.lastCompleteDate = today; state.streak++; }
+  if (state.streak > state.stats.bestStreak) state.stats.bestStreak = state.streak;
+  state.stats.habitsCompleted++;
+  logActivity('habits', `Habitude : ${habit.name}`, `+${habit.xp}XP · +${habit.gold}🪙`);
+  checkAchievements();
+  showToast(`+${habit.xp} XP · +${habit.gold} 🪙`);
+  save();
+  render();
+}
+
+// ===== SÉLECTEUR JOURS =====
+let selectedDays = [];
+function renderDayPicker() {
+  const picker = document.getElementById('dayPicker');
+  if (!picker) return;
+  picker.innerHTML = DAY_LABELS.map((label, i) => {
+    const active = selectedDays.includes(i);
+    return `<div class="day-pill ${active ? 'suggested' : ''}" onclick="toggleDay(${i})" style="cursor:pointer;width:28px;height:28px;font-size:0.75rem;">${label}</div>`;
+  }).join('');
+}
+function toggleDay(i) {
+  if (selectedDays.includes(i)) selectedDays = selectedDays.filter(d => d !== i);
+  else selectedDays.push(i);
+  renderDayPicker();
+}
+
+// ===== QUÊTES HEBDOMADAIRES =====
+function renderWeeklyLinkOptions() {
+  const sel = document.getElementById('weeklyLink');
+  if (!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '<option value="">🔗 Lier à une mensuelle...</option>' +
+    state.monthly.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  if (current && state.monthly.some(m => m.id == current)) sel.value = current;
+}
+
+function addWeekly() {
+  const nameInput = document.getElementById('weeklyInput');
+  const targetInput = document.getElementById('weeklyTarget');
+  const linkInput = document.getElementById('weeklyLink');
+  const name = nameInput.value.trim();
+  const target = Math.max(1, Math.min(7, parseInt(targetInput.value) || 2));
+  const linkedMonthlyId = linkInput.value ? parseInt(linkInput.value) : null;
+  if (!name) return;
+  state.weekly.push({
+    id: Date.now(), name, target, count: 0, done: false, bonusCount: 0,
+    days: [...selectedDays].sort(), sessions: [], linkedMonthlyId
+  });
+  nameInput.value = ''; targetInput.value = 2; selectedDays = [];
+  linkInput.value = '';
+  renderDayPicker(); save(); render();
+}
+
+function incrementWeekly(id) {
+  const w = state.weekly.find(x => x.id === id);
+  if (!w) return;
+  if (w.count >= w.target + 2) { showToast("Plafond bonus atteint"); return; }
+  openSessionModal('weekly', id);
+}
+
+function decrementWeekly(id) {
+  const w = state.weekly.find(x => x.id === id);
+  if (!w || w.count === 0) return;
+  const wasBonus = w.count > w.target, wasComplete = w.done;
+  w.count--;
+  if (wasBonus) { w.bonusCount = Math.max(0, w.bonusCount - 1); state.xp = Math.max(0, state.xp - 15); state.gold = Math.max(0, state.gold - 8); }
+  else if (wasComplete) { w.done = false; state.xp = Math.max(0, state.xp - 60); state.gold = Math.max(0, state.gold - 30); }
+  if (w.count < w.target) w.done = false;
+  const linked = decrementLinkedMonthly(id);
+  if (linked) showToast("Quête mensuelle liée décrémentée aussi");
+  save(); render();
+}
+
+function applyWeeklySession(id, duration, note) {
+  const w = state.weekly.find(x => x.id === id);
+  if (!w || w.count >= w.target + 2) return;
+  const isBonus = w.count >= w.target;
+  w.count++;
+  if (duration || note) {
+    w.sessions.unshift({ date: new Date().toISOString().slice(0, 10), duration: duration ? parseInt(duration) : null, note: note || '' });
+    w.sessions = w.sessions.slice(0, 20);
+  }
+  const linkedMonthly = incrementLinkedMonthly(id, duration, note);
+  if (isBonus) {
+    w.bonusCount++; rewardXP(15); rewardGold(8);
+    logActivity('weekly', `Séance bonus hebdo : ${w.name}`, `+15XP · +8🪙`);
+    showToast(`⭐ Séance bonus ! +15 XP · +8 🪙`);
+  } else if (w.count === w.target) {
+    w.done = true; rewardXP(60); rewardGold(30);
+    state.stats.weeklyCompleted++;
+    logActivity('weekly', `Quête hebdo complétée : ${w.name}`, `+60XP · +30🪙`);
+    showToast(`✅ Quête hebdo complétée ! +60 XP · +30 🪙`);
+    checkWeeklyBonus();
+  } else {
+    showToast(`+1 (${w.count}/${w.target})${linkedMonthly ? ' · mensuelle +1' : ''}`);
+  }
+  checkAchievements();
+  save(); render();
+}
+
+function checkWeeklyBonus() {
+  if (state.weeklyBonusGiven || state.weekly.length === 0) return;
+  if (state.weekly.every(w => w.done)) {
+    state.weeklyBonusGiven = true;
+    rewardXP(100); rewardGold(50);
+    logActivity('weekly', `Semaine complète !`, `+100XP · +50🪙`);
+    showToast(`🏆 SEMAINE COMPLÈTE ! +100 XP · +50 🪙`);
+    save(); render();
+  }
+}
+
+// ===== QUÊTES MENSUELLES =====
+function addMonthly() {
+  const nameInput = document.getElementById('monthlyInput');
+  const targetInput = document.getElementById('monthlyTarget');
+  const name = nameInput.value.trim();
+  const target = Math.max(1, Math.min(31, parseInt(targetInput.value) || 8));
+  if (!name) return;
+  state.monthly.push({ id: Date.now(), name, target, count: 0, done: false, bonusCount: 0, sessions: [] });
+  nameInput.value = ''; targetInput.value = 8;
+  renderWeeklyLinkOptions();
+  save(); render();
+}
+
+function incrementMonthly(id) {
+  const m = state.monthly.find(x => x.id === id);
+  if (!m) return;
+  if (m.count >= m.target + 3) { showToast("Plafond bonus mensuel atteint"); return; }
+  openSessionModal('monthly', id);
+}
+
+function decrementMonthly(id, silent) {
+  const m = state.monthly.find(x => x.id === id);
+  if (!m || m.count === 0) return;
+  const wasBonus = m.count > m.target, wasComplete = m.done;
+  m.count--;
+  if (wasBonus) { m.bonusCount = Math.max(0, m.bonusCount - 1); state.xp = Math.max(0, state.xp - 20); state.gold = Math.max(0, state.gold - 10); }
+  else if (wasComplete) { m.done = false; state.xp = Math.max(0, state.xp - 150); state.gold = Math.max(0, state.gold - 80); }
+  if (m.count < m.target) m.done = false;
+  if (!silent) { save(); render(); }
+}
+
+function applyMonthlySession(id, duration, note, silent) {
+  const m = state.monthly.find(x => x.id === id);
+  if (!m || m.count >= m.target + 3) return;
+  const isBonus = m.count >= m.target;
+  m.count++;
+  if (duration || note) {
+    m.sessions.unshift({ date: new Date().toISOString().slice(0, 10), duration: duration ? parseInt(duration) : null, note: note || '' });
+    m.sessions = m.sessions.slice(0, 20);
+  }
+  if (isBonus) {
+    m.bonusCount++; rewardXP(20); rewardGold(10);
+    if (!silent) { logActivity('monthly', `Séance bonus mensuelle : ${m.name}`, `+20XP · +10🪙`); showToast(`⭐ Séance bonus mensuelle ! +20 XP · +10 🪙`); }
+  } else if (m.count === m.target) {
+    m.done = true; rewardXP(150); rewardGold(80);
+    state.stats.monthlyCompleted++;
+    logActivity('monthly', `Quête mensuelle complétée : ${m.name}`, `+150XP · +80🪙`);
+    if (!silent) showToast(`✅ Quête mensuelle complétée ! +150 XP · +80 🪙`);
+    checkMonthlyBonus();
+  } else {
+    if (!silent) showToast(`+1 (${m.count}/${m.target})`);
+  }
+  checkAchievements();
+  if (!silent) { save(); render(); }
+}
+
+function checkMonthlyBonus() {
+  if (state.monthlyBonusGiven || state.monthly.length === 0) return;
+  if (state.monthly.every(m => m.done)) {
+    state.monthlyBonusGiven = true;
+    state.stats.fullMonths++;
+    rewardXP(250); rewardGold(150);
+    logActivity('monthly', `Mois complet !`, `+250XP · +150🪙`);
+    showToast(`🏆 MOIS COMPLET ! +250 XP · +150 🪙`);
+    save(); render();
+  }
+}
+
+// ===== MODALE =====
+let currentSessionContext = null;
+function openSessionModal(type, id) {
+  currentSessionContext = { type, id };
+  const item = type === 'weekly' ? state.weekly.find(x => x.id === id) : state.monthly.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('modalTitle').textContent = `Séance : ${item.name}`;
+  document.getElementById('sessionDuration').value = '';
+  document.getElementById('sessionNote').value = '';
+  document.getElementById('sessionModal').classList.add('show');
+  setTimeout(() => document.getElementById('sessionDuration').focus(), 100);
+}
+function closeSessionModal() {
+  document.getElementById('sessionModal').classList.remove('show');
+  currentSessionContext = null;
+}
+function confirmSession() {
+  if (!currentSessionContext) return;
+  const duration = document.getElementById('sessionDuration').value;
+  const note = document.getElementById('sessionNote').value.trim();
+  const { type, id } = currentSessionContext;
+  closeSessionModal();
+  if (type === 'weekly') applyWeeklySession(id, duration, note);
+  else applyMonthlySession(id, duration, note);
+}
+
+
+// ===== RENDU =====
+function render() {
+  renderCharacterHeader();
+  renderTabs('habits');
+  renderWeeklyLinkOptions();
+  document.getElementById('weekInfo').textContent = formatWeekRange(state.weekStart);
+  document.getElementById('monthInfo').textContent = formatMonth(state.monthKey);
+  const weeklyList = document.getElementById('weeklyList');
+  weeklyList.innerHTML = state.weekly.length === 0
+    ? '<div class="empty-msg">Aucune quête hebdo.</div>'
+    : state.weekly.map(w => renderPeriodItem(w, 'weekly')).join('');
+  const monthlyList = document.getElementById('monthlyList');
+  monthlyList.innerHTML = state.monthly.length === 0
+    ? '<div class="empty-msg">Aucune quête mensuelle.</div>'
+    : state.monthly.map(m => renderPeriodItem(m, 'monthly')).join('');
+  const habitList = document.getElementById('habitList');
+  habitList.innerHTML = state.habits.map(h => `
+    <div class="habit-item ${h.done ? 'done' : ''}">
+      <div class="habit-check" onclick="toggleHabit(${h.id})">${h.done ? '✓' : ''}</div>
+      <span class="habit-name">${h.name}</span>
+      <span class="habit-reward">+${h.xp}XP · +${h.gold}🪙</span>
+    </div>
+  `).join('');
+  const historyList = document.getElementById('historyList');
+  historyList.innerHTML = state.history.length === 0
+    ? '<div class="empty-msg">L\'historique se remplira au fil des semaines.</div>'
+    : state.history.map(h => `
+        <div class="history-week">
+          <span class="week-label">${formatWeekRange(h.weekStart)}</span>
+          <span class="week-score">${h.completed}/${h.total}</span>
+          <span class="week-badge">${h.full ? '🏆' : ''}</span>
+        </div>
+      `).join('');
+  const shopList = document.getElementById('shopList');
+  shopList.innerHTML = SHOP_ITEMS.map(item => {
+    const owned = state.ownedItems.includes(item.id);
+    const canBuy = state.gold >= item.cost && !owned;
+    return `
+      <div class="shop-item">
+        <span class="name">${item.name}</span>
+        <button onclick='buyItem(${JSON.stringify(item)})' ${canBuy ? '' : 'disabled'}>
+          ${owned ? 'Possédé' : item.cost + ' 🪙'}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderPeriodItem(item, type) {
+  const isWeekly = type === 'weekly';
+  const maxCount = item.target + (isWeekly ? 2 : 3);
+  const pct = Math.min(100, (item.count / maxCount) * 100);
+  const targetPct = (item.target / maxCount) * 100;
+  const isBonus = item.count > item.target;
+  const todayIdx = todayDayIndex();
+  const hasSuggestedToday = isWeekly && item.days && item.days.includes(todayIdx);
+  let badges = '';
+  if (item.done) badges += '<span class="badge">✓ Complétée</span>';
+  if (isBonus) badges += '<span class="badge bonus">⭐ Bonus</span>';
+  if (hasSuggestedToday && !item.done) badges += `<span class="badge suggest">💡 Aujourd'hui</span>`;
+  if (isWeekly && item.linkedMonthlyId) {
+    const m = state.monthly.find(x => x.id === item.linkedMonthlyId);
+    if (m) badges += `<span class="badge linked">🔗 ${m.name}</span>`;
+  }
+  const countClass = isBonus ? 'weekly-count bonus' : 'weekly-count';
+  const itemClass = item.done ? 'complete' : (isBonus ? 'bonus' : '');
+  let daysHtml = '';
+  if (isWeekly) {
+    daysHtml = '<div class="days-row">' + DAY_LABELS.map((label, i) => {
+      const suggested = item.days && item.days.includes(i);
+      const isToday = i === todayIdx;
+      const cls = `day-pill ${suggested ? 'suggested' : ''} ${isToday ? 'today' : ''}`;
+      return `<div class="${cls}">${label}</div>`;
+    }).join('') + (hasSuggestedToday ? `<span class="today-hint">💡 ${DAY_FULL[todayIdx]}</span>` : '') + '</div>';
+  }
+  let sessionsHtml = '';
+  if (item.sessions && item.sessions.length > 0) {
+    const recent = item.sessions.slice(0, 5);
+    sessionsHtml = `
+      <details class="session-details">
+        <summary>📝 ${item.sessions.length} séance${item.sessions.length > 1 ? 's' : ''} détaillée${item.sessions.length > 1 ? 's' : ''}</summary>
+        <div class="session-list">
+          ${recent.map(s => `
+            <div class="session-entry">
+              <span class="session-date">${s.date.slice(5)}</span>
+              <span class="session-note">${s.duration ? s.duration + 'min' : ''}${s.duration && s.note ? ' · ' : ''}${s.note}</span>
+            </div>
+          `).join('')}
+        </div>
+      </details>
+    `;
+  }
+  const incFunc = isWeekly ? 'incrementWeekly' : 'incrementMonthly';
+  const decFunc = isWeekly ? 'decrementWeekly' : 'decrementMonthly';
+  return `
+    <div class="weekly-item ${itemClass}">
+      <div class="weekly-header">
+        <span class="weekly-name">${item.name}${badges}</span>
+        <span class="${countClass}">${item.count} / ${item.target}${isBonus ? ' ⭐' : ''}</span>
+      </div>
+      <div class="weekly-bar-bg">
+        <div class="weekly-bar-fill" style="width:${pct}%"></div>
+        <div class="weekly-target-mark" style="left:${targetPct}%"></div>
+      </div>
+      ${daysHtml}
+      <div class="weekly-actions">
+        <button class="plus ${isBonus ? 'bonus' : ''}" onclick="${incFunc}(${item.id})" ${item.count >= maxCount ? 'disabled' : ''}>
+          +1 séance${isBonus ? ' ⭐' : ''}
+        </button>
+        <button class="minus" onclick="${decFunc}(${item.id})" ${item.count === 0 ? 'disabled' : ''}>−1</button>
+      </div>
+      ${sessionsHtml}
+    </div>
+  `;
+}
+
+function resetAll() {
+  if (state.prefs.confirmBeforeDelete && !confirm('Tout réinitialiser (toutes les pages) ?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// ===== INIT =====
+load();
+renderDayPicker();
+render();
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSessionModal(); });
+</script>
+</body>
+</html>

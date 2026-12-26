@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Boutique</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  button.danger { background: #ef4444; color: #fff; }
+  button.danger:hover { background: #dc2626; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  
+  .balance-card { background: linear-gradient(135deg, #1e3a5f, #0f3460); border: 2px solid #f0c040; border-radius: 10px; padding: 16px; text-align: center; }
+  .balance-card .label { font-size: 0.8rem; color: #93c5fd; margin-bottom: 4px; }
+  .balance-card .amount { font-size: 2rem; color: #f0c040; font-weight: bold; }
+  .balance-card .rate { font-size: 0.7rem; color: #a0a0a0; margin-top: 4px; }
+  
+  .active-boost { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #0f3460; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #22c55e; gap: 8px; }
+  .active-boost .info { flex: 1; }
+  .active-boost .name { font-size: 0.85rem; color: #22c55e; font-weight: bold; }
+  .active-boost .time { font-size: 0.7rem; color: #93c5fd; }
+  .active-boost button { padding: 4px 10px; font-size: 0.7rem; }
+  
+  .item-card { background: #0f3460; padding: 12px; border-radius: 8px; border: 2px solid transparent; transition: all 0.2s; margin-bottom: 8px; }
+  .item-card:hover { border-color: #f0c040; }
+  .item-card.owned { border-color: #22c55e; opacity: 0.7; }
+  .item-card.premium { background: linear-gradient(135deg, #2d1b4e, #1e3a5f); border-color: #a78bfa; }
+  .item-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; gap: 8px; }
+  .item-name { font-size: 0.9rem; font-weight: bold; color: #f0c040; flex: 1; }
+  .item-card.premium .item-name { color: #a78bfa; }
+  .item-cost { font-size: 0.8rem; color: #f0c040; font-weight: bold; white-space: nowrap; }
+  .item-desc { font-size: 0.75rem; color: #c0c0c0; margin-bottom: 8px; font-style: italic; }
+  .item-badge { display: inline-block; font-size: 0.65rem; padding: 2px 6px; border-radius: 8px; margin-left: 4px; vertical-align: middle; }
+  .item-badge.owned { background: #22c55e; color: #0a1628; }
+  .item-badge.premium { background: #a78bfa; color: #1a1a2e; }
+  .item-badge.active { background: #3b82f6; color: #fff; }
+  .item-actions { display: flex; gap: 6px; }
+  .item-actions button { flex: 1; padding: 6px 10px; font-size: 0.8rem; }
+  
+  .title-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  @media (min-width: 700px) { .title-grid { grid-template-columns: repeat(2, 1fr); } }
+  .title-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #0f3460; border-radius: 6px; font-size: 0.8rem; gap: 8px; }
+  .title-item.unlocked { border-left: 3px solid #f0c040; }
+  .title-item.locked { opacity: 0.5; }
+  .title-item .name { color: #f0c040; font-weight: bold; }
+  .title-item .condition { font-size: 0.7rem; color: #a0a0a0; }
+  .title-item.current { background: linear-gradient(135deg, #0f3460, #1e3a5f); border: 2px solid #f0c040; }
+  
+  .history-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #0f3460; border-radius: 6px; margin-bottom: 4px; font-size: 0.78rem; gap: 8px; }
+  .history-item .label { color: #c0c0c0; flex: 1; }
+  .history-item .date { font-size: 0.7rem; color: #6b7280; }
+  .history-item .cost { color: #ef4444; font-weight: bold; white-space: nowrap; }
+  
+  .chest-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 2000; }
+  .chest-modal.show { display: flex; }
+  .chest-content { background: #16213e; border: 2px solid #f0c040; border-radius: 12px; padding: 30px; max-width: 400px; text-align: center; }
+  .chest-content .big { font-size: 4rem; margin-bottom: 16px; }
+  .chest-content .title { font-size: 1.1rem; color: #f0c040; margin-bottom: 12px; }
+  .chest-content .reward { font-size: 0.9rem; color: #93c5fd; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  
+  <div class="grid">
+    <div class="card full-width">
+      <div class="balance-card">
+        <div class="label">💰 Ton or disponible</div>
+        <div class="amount" id="balanceAmount">0</div>
+        <div class="rate" id="balanceRate"></div>
+      </div>
+    </div>
+
+    <div class="card full-width">
+      <div class="section-title">🧙 Mon personnage</div>
+      <div id="characterDisplay" style="text-align:center;"></div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">
+        <span>💊 Humeur du personnage</span>
+        <span class="period-info" id="moodInfo"></span>
+      </div>
+      <div id="moodPanel"></div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">
+        <span>⚡ Boosts actifs</span>
+        <span class="period-info" id="activeBoostsInfo"></span>
+      </div>
+      <div id="activeBoosts"></div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">⏱️ Boosts temporaires</div>
+      <div id="boostsList"></div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">🎁 Coffre surprise</div>
+      <div class="item-card">
+        <div class="item-header">
+          <span class="item-name">🎁 Coffre mystère</span>
+          <span class="item-cost">50 🪙</span>
+        </div>
+        <div class="item-desc">Ouvre un coffre contenant une récompense aléatoire : XP, or, ou même une relique légendaire rare !</div>
+        <div class="item-actions">
+          <button onclick="openChest()" ${state.gold >= 50 ? '' : 'disabled'}>🎁 Ouvrir (50 🪙)</button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">
+        <span>🛡️ Équipements</span>
+        <span class="period-info" id="equipmentInfo"></span>
+      </div>
+      <div id="equipmentList"></div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">
+        <span>🗡️ Reliques légendaires</span>
+        <span class="period-info" id="legendaryInfo"></span>
+      </div>
+      <div id="legendaryList"></div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">
+        <span>👑 Titres</span>
+        <span class="period-info" id="titlesInfo"></span>
+      </div>
+      <div class="title-grid" id="titlesList"></div>
+    </div>
+    
+    <div class="card full-width">
+      <div class="section-title">📜 Historique des achats</div>
+      <div id="purchaseHistory"></div>
+    </div>
+  </div>
+</div>
+
+<div class="chest-modal" id="chestModal">
+  <div class="chest-content">
+    <div class="big" id="chestIcon">🎁</div>
+    <div class="title" id="chestTitle">Coffre ouvert !</div>
+    <div class="reward" id="chestReward"></div>
+    <button onclick="closeChest()">Fermer</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+function formatTimeLeft(ms) {
+  if (ms <= 0) return '0s';
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}h ${m.toString().padStart(2, '0')}m`;
+  if (m > 0) return `${m}m ${s.toString().padStart(2, '0')}s`;
+  return `${s}s`;
+}
+
+function openChest() {
+  if (state.gold < 50) { showToast("❌ Pas assez de pièces"); return; }
+  state.gold -= 50;
+  
+  const roll = Math.random() * 100;
+  let reward, icon, title;
+  
+  if (roll < 30) {
+    const xp = 20 + Math.floor(Math.random() * 30);
+    addXP(xp);
+    reward = `+${xp} XP`;
+    icon = '⭐';
+    title = 'De l\'XP !';
+  } else if (roll < 55) {
+    const gold = 30 + Math.floor(Math.random() * 50);
+    state.gold += gold;
+    state.stats.totalGoldEarned += gold;
+    reward = `+${gold} 🪙`;
+    icon = '💰';
+    title = 'De l\'or !';
+  } else if (roll < 75) {
+    const relics = ['🪶 Plume de chouette', '🪨 Pierre runique', '💎 Éclat de rivière', '⛏️ Minerai de fer'];
+    const relic = relics[Math.floor(Math.random() * relics.length)];
+    if (!state.parcours.relics.some(r => r.name === relic)) {
+      state.parcours.relics.push({ id: Date.now(), name: relic, foundAt: new Date().toISOString() });
+      reward = `🏺 ${relic}`;
+      icon = '🏺';
+      title = 'Une relique !';
+    } else {
+      reward = 'Relique déjà possédée (transformée en 20 🪙)';
+      state.gold += 20;
+      state.stats.totalGoldEarned += 20;
+      icon = '💰';
+      title = 'Doublon';
+    }
+  } else if (roll < 90) {
+    const boosts = ['xp_boost', 'gold_boost', 'habits_boost'];
+    const boostId = boosts[Math.floor(Math.random() * boosts.length)];
+    const boost = BOOSTS.find(b => b.id === boostId);
+    if (!state.activeBoosts) state.activeBoosts = [];
+    state.activeBoosts.push({
+      id: boost.id + '_chest_' + Date.now(),
+      boostId: boost.id,
+      name: boost.name + ' (coffre)',
+      startedAt: Date.now(),
+      endsAt: Date.now() + 6 * 3600 * 1000
+    });
+    reward = `${boost.icon} ${boost.name} (6h)`;
+    icon = boost.icon;
+    title = 'Un boost !';
+  } else if (roll < 98) {
+    const availableRelics = LEGENDARY_RELICS.filter(r => !state.legendaryRelics.includes(r.id));
+    if (availableRelics.length > 0) {
+      const relic = availableRelics[Math.floor(Math.random() * availableRelics.length)];
+      state.legendaryRelics.push(relic.id);
+      state.ownedItems.push(relic.id);
+      reward = `${relic.name} — Titre : ${relic.title}`;
+      icon = '🗡️';
+      title = 'RELİQUE LÉGENDAIRE !';
+    } else {
+      reward = 'Toutes les reliques légendaires déjà possédées (transformé en 100 🪙)';
+      state.gold += 100;
+      state.stats.totalGoldEarned += 100;
+      icon = '💰';
+      title = 'Doublon légendaire';
+    }
+  } else {
+    const xp = 200;
+    const gold = 200;
+    addXP(xp);
+    state.gold += gold;
+    state.stats.totalGoldEarned += gold;
+    reward = `🎉 JACKPOT ! +${xp} XP · +${gold} 🪙`;
+    icon = '🎉';
+    title = 'JACKPOT !';
+  }
+  
+  logActivity('habits', `🎁 Coffre ouvert`, `-50🪙 → ${reward}`);
+  state.purchaseHistory.unshift({ date: new Date().toISOString(), item: '🎁 Coffre mystère', cost: 50 });
+  state.purchaseHistory = state.purchaseHistory.slice(0, 50);
+  save();
+  
+  document.getElementById('chestIcon').textContent = icon;
+  document.getElementById('chestTitle').textContent = title;
+  document.getElementById('chestReward').textContent = reward;
+  document.getElementById('chestModal').classList.add('show');
+  
+  render();
+}
+
+function closeChest() {
+  document.getElementById('chestModal').classList.remove('show');
+}
+
+function cancelBoost(index) {
+  if (state.prefs.confirmBeforeDelete && !confirm('Annuler ce boost ? (sans remboursement)')) return;
+  state.activeBoosts.splice(index, 1);
+  showToast("Boost annulé");
+  save(); render();
+}
+
+function handleBuyBoost(boostId) {
+  const result = buyBoost(boostId);
+  showToast(result.ok ? result.msg : `❌ ${result.msg}`);
+  render();
+}
+
+function handleBuyRelic(relicId) {
+  const result = buyLegendaryRelic(relicId);
+  showToast(result.ok ? result.msg : `❌ ${result.msg}`);
+  render();
+}
+
+function handleBuyEquipment(itemId) {
+  const item = SHOP_ITEMS.find(i => i.id === itemId);
+  if (!item) return;
+  if (state.ownedItems.includes(itemId)) { showToast("Déjà possédé !"); return; }
+  // Vérifier le prérequis : doit avoir le palier précédent dans la même catégorie
+  if (item.tier > 1) {
+    const prev = SHOP_ITEMS.find(i => i.category === item.category && i.tier === item.tier - 1);
+    if (prev && !state.ownedItems.includes(prev.id)) {
+      showToast(`❌ Nécessite d'abord : ${prev.name}`);
+      return;
+    }
+  }
+  if (state.gold < item.cost) { showToast("❌ Pas assez de pièces"); return; }
+  state.gold -= item.cost;
+  state.ownedItems.push(itemId);
+  state.purchaseHistory.unshift({ date: new Date().toISOString(), item: item.name, cost: item.cost });
+  state.purchaseHistory = state.purchaseHistory.slice(0, 50);
+  logActivity('habits', `🛡️ Équipement acheté : ${item.name}`, `-${item.cost}🪙 · ${item.desc}`);
+  showToast(`🛡️ ${item.name} acquis ! ${item.desc}`);
+  save(); render();
+}
+
+function render() {
+  renderCharacterHeader();
+  renderTabs('boutique');
+  cleanExpiredBoosts();
+
+    // Personnage équipé
+  const charDisplay = document.getElementById('characterDisplay');
+  if (charDisplay && typeof renderCharacterSVG === 'function') {
+    charDisplay.innerHTML = renderCharacterSVG({ size: 200, level: state.level });
+  }
+  
+  // Humeur
+  const moodInfo = getMoodLabel(state.mood);
+  const days = state.stats.consecutiveInactiveDays || 0;
+  const cost = 50 * Math.pow(2, Math.min(3, days));
+  document.getElementById('moodInfo').textContent = `${state.mood}/100`;
+  document.getElementById('moodPanel').innerHTML = `
+    <div style="text-align:center;margin-bottom:12px;">
+      <div style="font-size:3rem;">${moodInfo.emoji}</div>
+      <div style="font-size:1.2rem;color:${moodInfo.color};font-weight:bold;">${moodInfo.text}</div>
+      <div style="font-size:0.8rem;color:#a0a0a0;margin-top:4px;">${state.mood} / 100</div>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" style="width:${state.mood}%;background:${moodInfo.color};"></div></div>
+    <div style="font-size:0.75rem;color:#a0a0a0;margin-top:10px;text-align:center;">
+      ${days > 0 ? `⚠️ ${days} jour${days > 1 ? 's' : ''} sans activité · -${Math.min(10, days)}% XP` : '✓ Actif hier'}
+    </div>
+    <div style="margin-top:12px;text-align:center;">
+      <button onclick="handlePayMood()" ${state.mood >= 100 || state.gold < cost ? 'disabled' : ''} style="width:100%;">
+        ${state.mood >= 100 ? '✓ Humeur au max' : (state.gold < cost ? `💊 ${cost} 🪙 (pas assez)` : `💊 Payer ${cost} 🪙 pour +30 humeur`)}
+      </button>
+    </div>
+  `;
+  
+  // Solde
+  document.getElementById('balanceAmount').textContent = state.gold;
+  const xpBonus = getParcoursBonus('xp');
+  const goldBonus = getParcoursBonus('gold');
+  let rateInfo = [];
+  if (xpBonus > 0) rateInfo.push(`+${xpBonus}% XP`);
+  if (goldBonus > 0) rateInfo.push(`+${goldBonus}% or`);
+  if (hasActiveBoost('xp_boost')) rateInfo.push('⚡ XP ×2');
+  if (hasActiveBoost('gold_boost')) rateInfo.push('💰 Or ×2');
+  document.getElementById('balanceRate').textContent = rateInfo.length > 0 ? 'Bonus actifs : ' + rateInfo.join(' · ') : '';
+  
+  // Boosts actifs
+  const activeBoosts = getActiveBoosts();
+  document.getElementById('activeBoostsInfo').textContent = activeBoosts.length > 0 ? `${activeBoosts.length} actif${activeBoosts.length > 1 ? 's' : ''}` : '';
+  const activeEl = document.getElementById('activeBoosts');
+  if (activeBoosts.length === 0) {
+    activeEl.innerHTML = '<div class="empty-msg">Aucun boost actif. Achètes-en un ci-dessous !</div>';
+  } else {
+    activeEl.innerHTML = activeBoosts.map((b, i) => {
+      const remaining = b.endsAt - Date.now();
+      return `
+        <div class="active-boost">
+          <div class="info">
+            <div class="name">${b.name}</div>
+            <div class="time">⏱️ Temps restant : ${formatTimeLeft(remaining)}</div>
+          </div>
+          <button class="danger" onclick="cancelBoost(${i})">✕</button>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  // Boosts à acheter
+  const boostsEl = document.getElementById('boostsList');
+  boostsEl.innerHTML = BOOSTS.map(b => {
+    const active = hasActiveBoost(b.id);
+    const canBuy = !active && state.gold >= b.cost;
+    return `
+      <div class="item-card ${active ? 'owned' : ''}">
+        <div class="item-header">
+          <span class="item-name">${b.name}${active ? '<span class="item-badge active">Actif</span>' : ''}</span>
+          <span class="item-cost">${b.cost} 🪙</span>
+        </div>
+        <div class="item-desc">${b.desc}</div>
+        <div class="item-actions">
+          <button onclick="handleBuyBoost('${b.id}')" ${canBuy ? '' : 'disabled'}>
+            ${active ? '✓ Actif' : (state.gold >= b.cost ? 'Acheter' : 'Pas assez')}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  // Équipements (par catégorie, progression séquentielle)
+  const equipmentEl = document.getElementById('equipmentList');
+  const totalOwned = SHOP_ITEMS.filter(i => state.ownedItems.includes(i.id)).length;
+  document.getElementById('equipmentInfo').textContent = `${totalOwned} / ${SHOP_ITEMS.length} équipements`;
+  
+  let equipmentHtml = '';
+  for (const cat of EQUIPMENT_CATEGORIES) {
+    const items = SHOP_ITEMS.filter(i => i.category === cat.key).sort((a, b) => a.tier - b.tier);
+    const ownedInCat = items.filter(i => state.ownedItems.includes(i.id));
+    const highestOwned = ownedInCat.length > 0 ? ownedInCat.reduce((max, item) => item.tier > max.tier ? item : max, ownedInCat[0]) : null;
+    
+    equipmentHtml += `<div style="font-size:0.8rem;color:#a0a0a0;margin:12px 0 6px;text-transform:uppercase;letter-spacing:1px;">${cat.icon} ${cat.label}</div>`;
+    
+    if (highestOwned) {
+      equipmentHtml += `<div style="font-size:0.75rem;color:#22c55e;margin-bottom:6px;">✓ Actuel : ${highestOwned.name} (${highestOwned.desc})</div>`;
+    }
+    
+    const nextTier = highestOwned ? highestOwned.tier + 1 : 1;
+    const nextItem = items.find(i => i.tier === nextTier);
+    
+    if (!nextItem) {
+      equipmentHtml += `<div style="font-size:0.75rem;color:#6b7280;font-style:italic;margin-bottom:8px;">🏆 Catégorie complète !</div>`;
+    } else {
+      const canBuy = state.gold >= nextItem.cost;
+      equipmentHtml += `
+        <div class="item-card">
+          <div class="item-header">
+            <span class="item-name">${nextItem.name}</span>
+            <span class="item-cost">${nextItem.cost} 🪙</span>
+          </div>
+          <div class="item-desc">${nextItem.desc}</div>
+          <div class="item-actions">
+            <button onclick="handleBuyEquipment('${nextItem.id}')" ${canBuy ? '' : 'disabled'}>
+              ${state.gold >= nextItem.cost ? 'Acheter' : 'Pas assez'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+  }
+  equipmentEl.innerHTML = equipmentHtml;
+  
+  // Reliques légendaires
+  const legendaryEl = document.getElementById('legendaryList');
+  document.getElementById('legendaryInfo').textContent = `${state.legendaryRelics.length} / ${LEGENDARY_RELICS.length}`;
+  legendaryEl.innerHTML = LEGENDARY_RELICS.map(r => {
+    const owned = state.legendaryRelics.includes(r.id);
+    const canBuy = !owned && state.gold >= r.cost;
+    return `
+      <div class="item-card premium ${owned ? 'owned' : ''}">
+        <div class="item-header">
+          <span class="item-name">${r.name}${owned ? '<span class="item-badge owned">Possédée</span>' : ''}</span>
+          <span class="item-cost">${r.cost} 🪙</span>
+        </div>
+        <div class="item-desc">${r.desc} → Titre : <strong style="color:#a78bfa;">${r.title}</strong></div>
+        <div class="item-actions">
+          <button onclick="handleBuyRelic('${r.id}')" ${canBuy ? '' : 'disabled'}>
+            ${owned ? '✓ Possédée' : (state.gold >= r.cost ? 'Acheter' : 'Pas assez')}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  // Titres
+  const titlesEl = document.getElementById('titlesList');
+  const currentTitle = getCurrentTitle();
+  const unlockedCount = TITLES_LIST.filter(t => { try { return t.condition(state); } catch(e) { return false; } }).length;
+  document.getElementById('titlesInfo').textContent = `${unlockedCount} / ${TITLES_LIST.length} débloqués`;
+  titlesEl.innerHTML = TITLES_LIST.map(t => {
+    let unlocked = false;
+    try { unlocked = t.condition(state); } catch(e) {}
+    const isCurrent = t.id === currentTitle.id;
+    return `
+      <div class="title-item ${unlocked ? 'unlocked' : 'locked'} ${isCurrent ? 'current' : ''}">
+        <div>
+          <div class="name">${t.name}${isCurrent ? ' ⭐' : ''}</div>
+          <div class="condition">${unlocked ? '✓ Débloqué' : '🔒 Verrouillé'}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  // Historique
+  const historyEl = document.getElementById('purchaseHistory');
+  if (!state.purchaseHistory || state.purchaseHistory.length === 0) {
+    historyEl.innerHTML = '<div class="empty-msg">Aucun achat pour l\'instant.</div>';
+  } else {
+    historyEl.innerHTML = state.purchaseHistory.slice(0, 20).map(h => {
+      const date = new Date(h.date);
+      const dateStr = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="history-item">
+          <span class="label">${h.item}</span>
+          <span class="date">${dateStr}</span>
+          <span class="cost">-${h.cost} 🪙</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+// ===== INIT =====
+load();
+render();
+
+// Rafraîchir toutes les secondes pour les boosts actifs
+setInterval(() => {
+  if (getActiveBoosts().length > 0) render();
+}, 1000);
+
+function handlePayMood() {
+  const result = payToRestoreMood();
+  showToast(result.ok ? result.msg : `❌ ${result.msg}`);
+  render();
+}
+
+</script>
+</body>
+</html>

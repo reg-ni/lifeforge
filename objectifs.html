@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Objectifs & Défis</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  button.danger { background: #ef4444; color: #fff; }
+  button.danger:hover { background: #dc2626; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  
+  /* Formulaire objectif */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-grid.full { grid-template-columns: 1fr; }
+  .form-grid label { font-size: 0.75rem; color: #a0a0a0; display: block; margin-bottom: 4px; }
+  .form-grid input, .form-grid select, .form-grid textarea {
+    width: 100%; padding: 8px; background: #0a1628; border: 2px solid #0f3460;
+    border-radius: 6px; color: #e0e0e0; font-family: inherit; font-size: 0.85rem;
+  }
+  .form-grid textarea { resize: vertical; min-height: 40px; }
+  .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { outline: none; border-color: #f0c040; }
+  
+  /* Objectif card */
+  .objective-card {
+    background: #0f3460; padding: 12px; border-radius: 8px; margin-bottom: 10px;
+    border-left: 3px solid #f0c040;
+  }
+  .objective-card.completed { border-left-color: #22c55e; opacity: 0.8; }
+  .objective-card.expired { border-left-color: #6b7280; opacity: 0.6; }
+  .objective-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; gap: 8px; }
+  .objective-title { font-size: 0.9rem; font-weight: bold; color: #f0c040; flex: 1; }
+  .objective-card.completed .objective-title { color: #22c55e; }
+  .objective-status { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; white-space: nowrap; }
+  .objective-status.inprogress { background: #3b82f6; color: #fff; }
+  .objective-status.completed { background: #22c55e; color: #0a1628; }
+  .objective-status.expired { background: #6b7280; color: #fff; }
+  .objective-desc { font-size: 0.75rem; color: #c0c0c0; margin-bottom: 8px; font-style: italic; }
+  .objective-bar-bg { background: #0a1628; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 6px; position: relative; }
+  .objective-bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #22c55e); border-radius: 5px; transition: width 0.3s; }
+  .objective-card.completed .objective-bar-fill { background: linear-gradient(90deg, #f0c040, #e8a020); }
+  .objective-progress { font-size: 0.75rem; color: #c0c0c0; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .objective-progress .num { color: #f0c040; font-weight: bold; }
+  .objective-deadline { font-size: 0.7rem; color: #a0a0a0; margin-bottom: 6px; }
+  .objective-deadline.urgent { color: #ef4444; }
+  .objective-deadline.soon { color: #fbbf24; }
+  .objective-reward { font-size: 0.72rem; color: #22c55e; margin-bottom: 6px; }
+  .objective-actions { display: flex; gap: 6px; }
+  .objective-actions button { flex: 1; padding: 6px 10px; font-size: 0.75rem; }
+  
+  /* Défi card */
+  .challenge-card {
+    background: #0f3460; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px;
+    border-left: 3px solid #3b82f6;
+  }
+  .challenge-card.completed { border-left-color: #22c55e; opacity: 0.85; }
+  .challenge-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+  .challenge-title { font-size: 0.85rem; font-weight: bold; color: #93c5fd; flex: 1; }
+  .challenge-card.completed .challenge-title { color: #22c55e; }
+  .challenge-scope { font-size: 0.65rem; padding: 2px 6px; border-radius: 8px; background: #0a1628; color: #a0a0a0; font-weight: bold; white-space: nowrap; }
+  .challenge-desc { font-size: 0.72rem; color: #c0c0c0; margin-bottom: 6px; }
+  .challenge-progress { font-size: 0.72rem; color: #a0a0a0; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .challenge-progress .num { color: #93c5fd; font-weight: bold; }
+  .challenge-card.completed .challenge-progress .num { color: #22c55e; }
+  .challenge-bar-bg { background: #0a1628; height: 6px; border-radius: 3px; overflow: hidden; }
+  .challenge-bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 3px; transition: width 0.3s; }
+  .challenge-card.completed .challenge-bar-fill { background: linear-gradient(90deg, #22c55e, #4ade80); }
+  
+  /* Historique défis */
+  .history-challenge {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; background: #0f3460; border-radius: 6px;
+    margin-bottom: 4px; font-size: 0.78rem; gap: 8px;
+  }
+  .history-challenge:last-child { margin-bottom: 0; }
+  .history-challenge .title { color: #c0c0c0; flex: 1; }
+  .history-challenge .date { font-size: 0.7rem; color: #6b7280; }
+  .history-challenge .reward { color: #f0c040; font-weight: bold; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  
+  <div class="grid">
+    <!-- Défis en cours -->
+    <div class="card full-width">
+      <div class="section-title">
+        <span>🎯 Défis en cours</span>
+        <span class="period-info" id="challengeInfo"></span>
+      </div>
+      <div id="challengesActive"></div>
+    </div>
+    
+    <!-- Objectifs personnalisés -->
+    <div class="card full-width">
+      <div class="section-title">
+        <span>🎯 Objectifs personnalisés</span>
+        <span class="period-info" id="objectiveInfo"></span>
+      </div>
+      <div id="objectivesList"></div>
+      
+      <!-- Formulaire ajout -->
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #0f3460;">
+        <div style="font-size:0.8rem;color:#a0a0a0;margin-bottom:8px;">➕ Nouvel objectif</div>
+        <div class="form-grid full">
+          <div>
+            <label>Titre</label>
+            <input type="text" id="objTitle" placeholder="Ex: 30 pompes d'affilée" maxlength="60">
+          </div>
+        </div>
+        <div class="form-grid full">
+          <div>
+            <label>Description (optionnel)</label>
+            <textarea id="objDesc" placeholder="Détails, motivation..." maxlength="200"></textarea>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label>Cible</label>
+            <input type="number" id="objTarget" placeholder="30" min="1" value="10">
+          </div>
+          <div>
+            <label>Unité</label>
+            <select id="objUnit">
+              <option value="reps">répétitions</option>
+              <option value="s">secondes</option>
+              <option value="fois">fois</option>
+              <option value="km">km</option>
+              <option value="%">%</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label>Date limite (optionnel)</label>
+            <input type="date" id="objDeadline">
+          </div>
+          <div>
+            <label>Récompense XP</label>
+            <input type="number" id="objXp" placeholder="50" min="0" value="50">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label>Récompense or</label>
+            <input type="number" id="objGold" placeholder="25" min="0" value="25">
+          </div>
+          <div></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button onclick="addObjective()">+ Créer l'objectif</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Historique défis -->
+    <div class="card">
+      <div class="section-title">🏅 Historique des défis</div>
+      <div id="challengesHistory"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+// ===== OBJECTIFS =====
+function addObjective() {
+  const title = document.getElementById('objTitle').value.trim();
+  const desc = document.getElementById('objDesc').value.trim();
+  const target = parseFloat(document.getElementById('objTarget').value) || 10;
+  const unit = document.getElementById('objUnit').value;
+  const deadline = document.getElementById('objDeadline').value || null;
+  const xp = parseInt(document.getElementById('objXp').value) || 50;
+  const gold = parseInt(document.getElementById('objGold').value) || 25;
+  
+  if (!title) { showToast("❌ Titre requis"); return; }
+  
+  state.customObjectives.push({
+    id: Date.now(),
+    title, description: desc,
+    target, current: 0, unit, deadline,
+    xp, gold, completed: false, completedAt: null,
+    createdAt: new Date().toISOString()
+  });
+  
+  document.getElementById('objTitle').value = '';
+  document.getElementById('objDesc').value = '';
+  document.getElementById('objTarget').value = 10;
+  document.getElementById('objUnit').value = 'reps';
+  document.getElementById('objDeadline').value = '';
+  document.getElementById('objXp').value = 50;
+  document.getElementById('objGold').value = 25;
+  
+  showToast(`🎯 Objectif créé : ${title}`);
+  save(); render();
+}
+
+function incrementObjective(id) {
+  const obj = state.customObjectives.find(o => o.id === id);
+  if (!obj || obj.completed || isExpired(obj)) return;
+  obj.current++;
+  if (obj.current >= obj.target) {
+    completeObjective(obj);
+  }
+  save(); render();
+}
+
+function decrementObjective(id) {
+  const obj = state.customObjectives.find(o => o.id === id);
+  if (!obj || obj.completed || obj.current === 0) return;
+  obj.current--;
+  save(); render();
+}
+
+function completeObjective(obj) {
+  obj.completed = true;
+  obj.completedAt = new Date().toISOString();
+  state.xp += obj.xp;
+  state.stats.totalXP += obj.xp;
+  while (state.xp >= xpNeeded(state.level)) {
+    state.xp -= xpNeeded(state.level);
+    state.level++;
+    if (state.level > state.stats.maxLevel) state.stats.maxLevel = state.level;
+  }
+  state.gold += obj.gold;
+  state.stats.totalGoldEarned += obj.gold;
+  showToast(`🏆 Objectif complété : ${obj.title} (+${obj.xp} XP · +${obj.gold} 🪙)`);
+  logActivity('habits', `🎯 Objectif complété : ${obj.title}`, `+${obj.xp}XP · +${obj.gold}🪙`);
+}
+
+function deleteObjective(id) {
+  if (state.prefs.confirmBeforeDelete && !confirm('Supprimer cet objectif ?')) return;
+  state.customObjectives = state.customObjectives.filter(o => o.id !== id);
+  showToast("Objectif supprimé");
+  save(); render();
+}
+
+function isExpired(obj) {
+  if (!obj.deadline || obj.completed) return false;
+  return new Date(obj.deadline + 'T23:59:59') < new Date();
+}
+
+function daysRemaining(obj) {
+  if (!obj.deadline) return null;
+  const deadline = new Date(obj.deadline + 'T23:59:59');
+  const now = new Date();
+  return Math.ceil((deadline - now) / (1000 * 60 * 60 * 24));
+}
+
+function deadlineClass(obj) {
+  const d = daysRemaining(obj);
+  if (d === null) return '';
+  if (d < 0) return '';
+  if (d <= 2) return 'urgent';
+  if (d <= 7) return 'soon';
+  return '';
+}
+
+// ===== RENDU =====
+function render() {
+  renderCharacterHeader();
+  renderTabs('objectifs');
+  checkChallenges();
+  
+  // Défis en cours
+  const currentWeekStart = getWeekStart();
+  const currentMonth = getMonthKey();
+  
+  // Un défi est "en cours" s'il n'est pas complété dans la période actuelle
+  const activeChallenges = CHALLENGES.filter(c => {
+    const already = state.completedChallenges.some(cc => cc.id === c.id);
+    return !already;
+  });
+  
+  const completedThisPeriod = CHALLENGES.filter(c => {
+    return state.completedChallenges.some(cc => cc.id === c.id);
+  });
+  
+  document.getElementById('challengeInfo').textContent = `${completedThisPeriod.length} / ${CHALLENGES.length} complétés cette période`;
+  
+  const activeEl = document.getElementById('challengesActive');
+  if (activeChallenges.length === 0) {
+    activeEl.innerHTML = '<div class="empty-msg">Tous les défis de la période sont complétés ! 🎉</div>';
+  } else {
+    activeEl.innerHTML = activeChallenges.map(c => {
+      let current = 0;
+      try { current = c.getCurrent(state); } catch(e) { current = 0; }
+      const pct = Math.min(100, (current / c.target) * 100);
+      const scopeLabel = c.scope === 'weekly' ? '📅 Hebdo' : '📆 Mensuel';
+      return `
+        <div class="challenge-card">
+          <div class="challenge-header">
+            <span class="challenge-title">${c.icon} ${c.title}</span>
+            <span class="challenge-scope">${scopeLabel}</span>
+          </div>
+          <div class="challenge-desc">${c.desc}</div>
+          <div class="challenge-progress">
+            <span>Progression</span>
+            <span class="num">${Math.min(current, c.target)} / ${c.target}</span>
+          </div>
+          <div class="challenge-bar-bg"><div class="challenge-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  // Objectifs personnalisés
+  const objectivesList = document.getElementById('objectivesList');
+  const activeObjectives = state.customObjectives.filter(o => !o.completed && !isExpired(o));
+  const completedObjectives = state.customObjectives.filter(o => o.completed);
+  const expiredObjectives = state.customObjectives.filter(o => !o.completed && isExpired(o));
+  
+  document.getElementById('objectiveInfo').textContent = `${activeObjectives.length} en cours · ${completedObjectives.length} complétés · ${expiredObjectives.length} expirés`;
+  
+  const allObjectives = [...activeObjectives, ...completedObjectives, ...expiredObjectives];
+  
+  if (allObjectives.length === 0) {
+    objectivesList.innerHTML = '<div class="empty-msg">Aucun objectif personnalisé. Crées-en un ci-dessous !</div>';
+  } else {
+    objectivesList.innerHTML = allObjectives.map(obj => {
+      const expired = isExpired(obj);
+      const pct = Math.min(100, (obj.current / obj.target) * 100);
+      const cardClass = obj.completed ? 'completed' : (expired ? 'expired' : '');
+      const statusClass = obj.completed ? 'completed' : (expired ? 'expired' : 'inprogress');
+      const statusText = obj.completed ? '✓ Complété' : (expired ? '⏰ Expiré' : '🎯 En cours');
+      const days = daysRemaining(obj);
+      const dlClass = deadlineClass(obj);
+      
+      let deadlineHtml = '';
+      if (obj.deadline && !obj.completed) {
+        if (days < 0) deadlineHtml = `<div class="objective-deadline urgent">⏰ Expiré depuis ${Math.abs(days)} jour${Math.abs(days) > 1 ? 's' : ''}</div>`;
+        else if (days === 0) deadlineHtml = `<div class="objective-deadline urgent">⏰ Échéance aujourd'hui !</div>`;
+        else if (days === 1) deadlineHtml = `<div class="objective-deadline urgent">⏰ Échéance demain</div>`;
+        else deadlineHtml = `<div class="objective-deadline ${dlClass}">⏰ ${days} jour${days > 1 ? 's' : ''} restant${days > 1 ? 's' : ''}</div>`;
+      }
+      
+      return `
+        <div class="objective-card ${cardClass}">
+          <div class="objective-header">
+            <span class="objective-title">${obj.title}</span>
+            <span class="objective-status ${statusClass}">${statusText}</span>
+          </div>
+          ${obj.description ? `<div class="objective-desc">${obj.description}</div>` : ''}
+          <div class="objective-progress">
+            <span>Progression</span>
+            <span class="num">${obj.current} / ${obj.target} ${obj.unit}</span>
+          </div>
+          <div class="objective-bar-bg"><div class="objective-bar-fill" style="width:${pct}%"></div></div>
+          ${deadlineHtml}
+          <div class="objective-reward">🏆 +${obj.xp} XP · +${obj.gold} 🪙</div>
+          <div class="objective-actions">
+            ${!obj.completed && !expired ? `
+              <button onclick="decrementObjective(${obj.id})" ${obj.current === 0 ? 'disabled' : ''}>−1</button>
+              <button onclick="incrementObjective(${obj.id})">+1</button>
+            ` : ''}
+            <button class="danger" onclick="deleteObjective(${obj.id})">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  // Historique défis
+  const historyEl = document.getElementById('challengesHistory');
+  if (state.completedChallenges.length === 0) {
+    historyEl.innerHTML = '<div class="empty-msg">Aucun défi complété pour l\'instant.</div>';
+  } else {
+    const sorted = [...state.completedChallenges].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+    historyEl.innerHTML = sorted.map(cc => {
+      const c = CHALLENGES.find(x => x.id === cc.id);
+      if (!c) return '';
+      const date = new Date(cc.completedAt);
+      const dateStr = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+      return `
+        <div class="history-challenge">
+          <span class="title">${c.icon} ${c.title}</span>
+          <span class="date">${dateStr}</span>
+          <span class="reward">+${c.xp}XP · +${c.gold}🪙</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+// ===== RESET =====
+function resetAll() {
+  if (state.prefs.confirmBeforeDelete && !confirm('Tout réinitialiser (toutes les pages) ?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// ===== INIT =====
+load();
+render();
+</script>
+</body>
+</html>

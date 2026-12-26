@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Réglages</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  button.danger { background: #ef4444; color: #fff; }
+  button.danger:hover { background: #dc2626; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #0a1628; gap: 12px; }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-info { flex: 1; }
+  .setting-label { font-size: 0.9rem; color: #e0e0e0; }
+  .setting-desc { font-size: 0.72rem; color: #6b7280; margin-top: 2px; }
+  .toggle { width: 44px; height: 24px; background: #0a1628; border-radius: 12px; position: relative; cursor: pointer; transition: background 0.2s; border: 2px solid #0f3460; flex-shrink: 0; }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #6b7280; transition: all 0.2s; }
+  .toggle.on { background: #1e3a5f; border-color: #f0c040; }
+  .toggle.on::after { background: #f0c040; left: 22px; }
+  .radio-group { display: flex; gap: 6px; }
+  .radio-btn { padding: 6px 12px; font-size: 0.8rem; background: #0a1628; border: 2px solid #0f3460; border-radius: 6px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; }
+  .radio-btn:hover { border-color: #f0c040; }
+  .radio-btn.active { background: #f0c040; color: #1a1a2e; border-color: #f0c040; }
+  .export-area { width: 100%; min-height: 80px; padding: 10px; background: #0a1628; border: 2px solid #0f3460; border-radius: 8px; color: #e0e0e0; font-family: monospace; font-size: 0.75rem; resize: vertical; }
+  .export-area:focus { outline: none; border-color: #f0c040; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn-row button { flex: 1; min-width: 120px; }
+  .reset-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 700px) { .reset-grid { grid-template-columns: repeat(2, 1fr); } }
+  .reset-card { background: #0f3460; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .reset-card .info { flex: 1; min-width: 0; }
+  .reset-card .title { font-size: 0.85rem; color: #e0e0e0; font-weight: bold; }
+  .reset-card .desc { font-size: 0.7rem; color: #a0a0a0; }
+  .reset-card button { padding: 6px 12px; font-size: 0.75rem; }
+  .storage-info { background: #0a1628; padding: 12px; border-radius: 8px; font-size: 0.8rem; }
+  .storage-info .line { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .storage-info .line:last-child { margin-bottom: 0; }
+  .storage-info .value { color: #f0c040; font-weight: bold; }
+  .storage-info .value.warn { color: #fbbf24; }
+  .storage-info .value.danger { color: #ef4444; }
+  .storage-bar-bg { background: #16213e; height: 10px; border-radius: 5px; overflow: hidden; margin: 8px 0; }
+  .storage-bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #f0c040); border-radius: 5px; transition: width 0.3s; }
+  .storage-bar-fill.warn { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+  .storage-bar-fill.danger { background: linear-gradient(90deg, #ef4444, #dc2626); }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid">
+    <div class="card full-width">
+      <div class="section-title">💾 Sauvegarde & Restauration</div>
+      <div style="font-size:0.8rem;color:#a0a0a0;margin-bottom:10px;">
+        Exporte ton état complet (toutes les pages) dans un fichier JSON, ou colle-le pour le restaurer.
+      </div>
+      <textarea class="export-area" id="exportArea" placeholder="Clique sur « Exporter » pour générer le JSON, ou colle un JSON existant ici puis clique sur « Importer »."></textarea>
+      <div class="btn-row">
+        <button onclick="doExport()">📤 Exporter (télécharger)</button>
+        <button class="secondary" onclick="doCopy()">📋 Copier</button>
+        <button class="secondary" onclick="doPaste()">📥 Coller</button>
+        <button class="secondary" onclick="doImport()">📥 Importer</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">📦 Espace de stockage</div>
+      <div class="storage-info" id="storageInfo"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">⚙️ Paramètres</div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">🔊 Son</div>
+          <div class="setting-desc">Bip court sur les toasts</div>
+        </div>
+        <div class="toggle" id="toggleSound" onclick="togglePref('soundEnabled')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">🚀 Vitesse des expéditions</div>
+          <div class="setting-desc">Accélérer pour tester</div>
+        </div>
+        <div class="radio-group">
+          <div class="radio-btn" id="speed-normal" onclick="setExpeditionSpeed('normal')">Normal</div>
+          <div class="radio-btn" id="speed-fast" onclick="setExpeditionSpeed('fast')">×4 rapide</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">📅 Début de semaine</div>
+          <div class="setting-desc">Pour les quêtes hebdomadaires</div>
+        </div>
+        <div class="radio-group">
+          <div class="radio-btn" id="week-monday" onclick="setWeekStart('monday')">Lundi</div>
+          <div class="radio-btn" id="week-sunday" onclick="setWeekStart('sunday')">Dimanche</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">⚠️ Confirmation avant suppression</div>
+          <div class="setting-desc">Dialogue avant reset / annulation</div>
+        </div>
+        <div class="toggle" id="toggleConfirm" onclick="togglePref('confirmBeforeDelete')"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">🧹 Réinitialisations ciblées</div>
+      <div class="reset-grid">
+        <div class="reset-card">
+          <div class="info">
+            <div class="title">📋 Habitudes</div>
+            <div class="desc">Quêtes hebdo, mensuelles, journalières</div>
+          </div>
+          <button class="danger" onclick="resetHabits()">Reset</button>
+        </div>
+        <div class="reset-card">
+          <div class="info">
+            <div class="title">💪 Renforcement</div>
+            <div class="desc">Paliers, objectifs, historique</div>
+          </div>
+          <button class="danger" onclick="resetStrength()">Reset</button>
+        </div>
+        <div class="reset-card">
+          <div class="info">
+            <div class="title">🗺️ Parcours</div>
+            <div class="desc">Régions, expéditions, reliques</div>
+          </div>
+          <button class="danger" onclick="resetParcours()">Reset</button>
+        </div>
+        <div class="reset-card">
+          <div class="info">
+            <div class="title">🏆 Succès</div>
+            <div class="desc">Succès débloqués</div>
+          </div>
+          <button class="danger" onclick="resetAchievements()">Reset</button>
+        </div>
+        <div class="reset-card">
+          <div class="info">
+            <div class="title">📊 Statistiques</div>
+            <div class="desc">Compteurs, heatmap, journal</div>
+          </div>
+          <button class="danger" onclick="resetStats()">Reset</button>
+        </div>
+        <div class="reset-card">
+          <div class="info">
+            <div class="title">🔥 Série</div>
+            <div class="desc">Remettre le streak à 0</div>
+          </div>
+          <button class="danger" onclick="resetStreak()">Reset</button>
+        </div>
+      </div>
+    </div>
+    <div class="card full-width" style="text-align:center;">
+      <div class="section-title" style="justify-content:center;">⚠️ Zone dangereuse</div>
+      <div style="font-size:0.8rem;color:#a0a0a0;margin-bottom:10px;">
+        Supprime tout : habitudes, renforcement, parcours, succès, stats, préférences.
+      </div>
+      <button class="danger" onclick="resetAll()">🗑️ Tout réinitialiser</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+function togglePref(key) {
+  state.prefs[key] = !state.prefs[key];
+  save(); render();
+  showToast(`${key === 'soundEnabled' ? '🔊 Son' : '⚠️ Confirmation'} : ${state.prefs[key] ? 'ON' : 'OFF'}`);
+}
+function setExpeditionSpeed(value) {
+  state.prefs.expeditionSpeed = value;
+  save(); render();
+  showToast(`🚀 Expéditions : ${value === 'fast' ? '×4 rapide' : 'normal'}`);
+}
+function setWeekStart(value) {
+  state.prefs.weekStartsOn = value;
+  save(); render();
+  showToast(`📅 Semaine commence le ${value === 'sunday' ? 'dimanche' : 'lundi'}`);
+}
+function doExport() {
+  const json = exportStateAsJSON();
+  document.getElementById('exportArea').value = json;
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pixelio-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('📤 Sauvegarde exportée');
+}
+function doCopy() {
+  const json = exportStateAsJSON();
+  document.getElementById('exportArea').value = json;
+  navigator.clipboard.writeText(json).then(() => showToast('📋 Copié dans le presse-papier')).catch(() => showToast('❌ Impossible de copier'));
+}
+function doPaste() {
+  navigator.clipboard.readText().then(text => { document.getElementById('exportArea').value = text; showToast('📥 Collé'); }).catch(() => showToast('❌ Impossible de coller'));
+}
+function doImport() {
+  const json = document.getElementById('exportArea').value.trim();
+  if (!json) { showToast('❌ Colle un JSON d\'abord'); return; }
+  if (state.prefs.confirmBeforeDelete && !confirm('Remplacer l\'état actuel par ce JSON ?')) return;
+  if (importStateFromJSON(json)) { showToast('✅ Sauvegarde importée'); render(); }
+  else showToast('❌ JSON invalide');
+}
+function confirmIfNeeded(msg) { if (state.prefs.confirmBeforeDelete) return confirm(msg); return true; }
+function resetHabits() {
+  if (!confirmIfNeeded('Réinitialiser les habitudes (hebdo, mensuelles, journalières) ?')) return;
+  state.habits = defaultState().habits;
+  state.weekly = JSON.parse(JSON.stringify(DEFAULT_WEEKLY));
+  state.monthly = JSON.parse(JSON.stringify(DEFAULT_MONTHLY));
+  state.history = [];
+  state.weeklyBonusGiven = false;
+  state.monthlyBonusGiven = false;
+  state.streak = 0;
+  save(); render(); showToast('🧹 Habitudes réinitialisées');
+}
+function resetStrength() {
+  if (!confirmIfNeeded('Réinitialiser le renforcement (paliers, objectifs, historique) ?')) return;
+  state.strength = defaultState().strength;
+  save(); render(); showToast('🧹 Renforcement réinitialisé');
+}
+function resetParcours() {
+  if (!confirmIfNeeded('Réinitialiser le parcours (régions, expéditions, reliques) ?')) return;
+  state.parcours = defaultState().parcours;
+  save(); render(); showToast('🧹 Parcours réinitialisé');
+}
+function resetAchievements() {
+  if (!confirmIfNeeded('Réinitialiser les succès ? (Ils pourront être débloqués à nouveau)')) return;
+  state.achievements = [];
+  save(); render(); showToast('🧹 Succès réinitialisés');
+}
+function resetStats() {
+  if (!confirmIfNeeded('Réinitialiser les statistiques (compteurs, heatmap, journal) ?')) return;
+  state.stats = defaultState().stats;
+  state.activityLog = [];
+  save(); render(); showToast('🧹 Stats réinitialisées');
+}
+function resetStreak() {
+  if (!confirmIfNeeded('Remettre la série à 0 ?')) return;
+  state.streak = 0;
+  state.lastCompleteDate = null;
+  save(); render(); showToast('🔥 Série remise à 0');
+}
+function resetAll() {
+  if (!confirmIfNeeded('Tout réinitialiser ? Cette action est irréversible.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+function render() {
+  renderCharacterHeader();
+  renderTabs('reglages');
+  document.getElementById('toggleSound').classList.toggle('on', state.prefs.soundEnabled);
+  document.getElementById('toggleConfirm').classList.toggle('on', state.prefs.confirmBeforeDelete);
+  document.getElementById('speed-normal').classList.toggle('active', state.prefs.expeditionSpeed === 'normal');
+  document.getElementById('speed-fast').classList.toggle('active', state.prefs.expeditionSpeed === 'fast');
+  document.getElementById('week-monday').classList.toggle('active', state.prefs.weekStartsOn === 'monday');
+  document.getElementById('week-sunday').classList.toggle('active', state.prefs.weekStartsOn === 'sunday');
+  const info = getStorageInfo();
+  const maxKB = 5120;
+  const pct = Math.min(100, (info.sizeKB / maxKB) * 100);
+  let sizeClass = '', barClass = '';
+  if (pct > 80) { sizeClass = 'danger'; barClass = 'danger'; }
+  else if (pct > 50) { sizeClass = 'warn'; barClass = 'warn'; }
+  document.getElementById('storageInfo').innerHTML = `
+    <div class="line"><span>Taille utilisée</span><span class="value ${sizeClass}">${info.sizeKB} Ko</span></div>
+    <div class="storage-bar-bg"><div class="storage-bar-fill ${barClass}" style="width:${pct}%"></div></div>
+    <div class="line"><span>Limite estimée</span><span class="value">${maxKB / 1024} Mo</span></div>
+    <div class="line"><span>Entrées journal</span><span class="value">${info.entryCount}</span></div>
+    <div class="line"><span>Clé localStorage</span><span class="value" style="font-size:0.7rem;">${STORAGE_KEY}</span></div>
+  `;
+}
+load();
+render();
+setInterval(() => { if (document.getElementById('storageInfo')) render(); }, 5000);
+</script>
+</body>
+</html>

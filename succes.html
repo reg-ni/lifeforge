@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Succès & Statistiques</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  .achievement-progress { background: #0a1628; padding: 10px; border-radius: 8px; margin-bottom: 14px; font-size: 0.85rem; display: flex; justify-content: space-between; }
+  .achievement-progress .num { color: #f0c040; font-weight: bold; }
+  .achievement-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 700px) { .achievement-grid { grid-template-columns: repeat(2, 1fr); } }
+  .achievement { background: #0f3460; padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 10px; border: 2px solid transparent; transition: all 0.2s; }
+  .achievement.unlocked { border-color: #22c55e; background: linear-gradient(135deg, #0f3460, #123e2e); }
+  .achievement.locked { opacity: 0.6; }
+  .achievement .icon { font-size: 1.6rem; flex-shrink: 0; }
+  .achievement .info { flex: 1; min-width: 0; }
+  .achievement .title { font-size: 0.85rem; font-weight: bold; color: #f0c040; margin-bottom: 2px; }
+  .achievement.locked .title { color: #a0a0a0; }
+  .achievement .desc { font-size: 0.72rem; color: #c0c0c0; margin-bottom: 3px; }
+  .achievement .reward { font-size: 0.7rem; color: #22c55e; }
+  .achievement.unlocked .reward { color: #f0c040; }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  @media (min-width: 700px) { .stat-grid { grid-template-columns: repeat(4, 1fr); } }
+  .stat-box { background: #0f3460; padding: 12px 8px; border-radius: 8px; text-align: center; }
+  .stat-box .num { font-size: 1.4rem; color: #f0c040; font-weight: bold; }
+  .stat-box .lbl { font-size: 0.7rem; color: #a0a0a0; margin-top: 4px; }
+  .breakdown-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.8rem; }
+  .breakdown-label { width: 110px; color: #c0c0c0; }
+  .breakdown-bar-bg { flex: 1; background: #0a1628; height: 16px; border-radius: 8px; overflow: hidden; position: relative; }
+  .breakdown-bar-fill { height: 100%; border-radius: 8px; transition: width 0.3s; }
+  .breakdown-count { width: 50px; text-align: right; color: #f0c040; font-weight: bold; }
+  .heatmap { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 8px; }
+  .heat-cell { aspect-ratio: 1; border-radius: 3px; background: #0a1628; min-height: 14px; }
+  .heat-cell.intensity-1 { background: #1e3a5f; }
+  .heat-cell.intensity-2 { background: #2d5a8a; }
+  .heat-cell.intensity-3 { background: #3b82f6; }
+  .heat-cell.intensity-4 { background: #f0c040; }
+  .heat-cell.today { box-shadow: 0 0 0 2px #fff; }
+  .heatmap-legend { display: flex; justify-content: flex-end; gap: 6px; font-size: 0.7rem; color: #6b7280; margin-top: 6px; align-items: center; }
+  .heatmap-legend .cell { width: 12px; height: 12px; border-radius: 2px; }
+  .log-entry { display: flex; justify-content: space-between; align-items: start; padding: 8px 10px; background: #0f3460; border-radius: 6px; margin-bottom: 6px; font-size: 0.8rem; gap: 8px; }
+  .log-entry:last-child { margin-bottom: 0; }
+  .log-entry .log-type-icon { font-size: 1rem; flex-shrink: 0; }
+  .log-entry .log-content { flex: 1; min-width: 0; }
+  .log-entry .log-label { color: #c0c0c0; font-weight: bold; }
+  .log-entry .log-detail { font-size: 0.72rem; color: #93c5fd; margin-top: 2px; }
+  .log-entry .log-date { font-size: 0.68rem; color: #6b7280; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid">
+    <div class="card full-width">
+      <div class="section-title">
+        <span>🏆 Succès</span>
+        <span class="period-info" id="achievementInfo"></span>
+      </div>
+      <div class="achievement-progress" id="achievementProgress"></div>
+      <div id="achievementByCategory"></div>
+    </div>
+    <div class="card full-width">
+      <div class="section-title">📊 Statistiques globales</div>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">📈 Répartition de l'activité</div>
+      <div id="breakdownList"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🔥 Calendrier d'activité (12 semaines)</div>
+      <div class="heatmap" id="heatmap"></div>
+      <div class="heatmap-legend">
+        <span>Moins</span>
+        <span class="cell" style="background:#0a1628;"></span>
+        <span class="cell" style="background:#1e3a5f;"></span>
+        <span class="cell" style="background:#2d5a8a;"></span>
+        <span class="cell" style="background:#3b82f6;"></span>
+        <span class="cell" style="background:#f0c040;"></span>
+        <span>Plus</span>
+      </div>
+    </div>
+    <div class="card full-width">
+      <div class="section-title">📜 Journal d'activité</div>
+      <div id="activityLog"></div>
+    </div>
+    <div class="card full-width" style="text-align:center;">
+      <button class="secondary" onclick="resetAll()">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+function render() {
+  renderCharacterHeader();
+  renderTabs('succes');
+  checkAchievements();
+  const unlockedCount = state.achievements.length;
+  const totalCount = ACHIEVEMENTS.length;
+  document.getElementById('achievementInfo').textContent = `${unlockedCount} / ${totalCount} débloqués`;
+  document.getElementById('achievementProgress').innerHTML = `<span>Progression</span><span class="num">${unlockedCount} / ${totalCount}</span>`;
+  const byCategory = {};
+  for (const a of ACHIEVEMENTS) {
+    if (!byCategory[a.category]) byCategory[a.category] = [];
+    byCategory[a.category].push(a);
+  }
+  let achievementsHtml = '';
+  for (const [cat, list] of Object.entries(byCategory)) {
+    const catInfo = ACHIEVEMENT_CATEGORIES[cat];
+    achievementsHtml += `<div style="font-size:0.8rem;color:#a0a0a0;margin:12px 0 6px;text-transform:uppercase;letter-spacing:1px;">${catInfo.icon} ${catInfo.label}</div>`;
+    achievementsHtml += '<div class="achievement-grid">';
+    for (const a of list) {
+      const unlocked = state.achievements.includes(a.id);
+      achievementsHtml += `
+        <div class="achievement ${unlocked ? 'unlocked' : 'locked'}">
+          <div class="icon">${unlocked ? a.icon : '🔒'}</div>
+          <div class="info">
+            <div class="title">${a.title}</div>
+            <div class="desc">${a.desc}</div>
+            <div class="reward">+${a.xp} XP · +${a.gold} 🪙</div>
+          </div>
+        </div>
+      `;
+    }
+    achievementsHtml += '</div>';
+  }
+  document.getElementById('achievementByCategory').innerHTML = achievementsHtml;
+  const s = state.stats;
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-box"><div class="num">${s.habitsCompleted}</div><div class="lbl">Habitudes</div></div>
+    <div class="stat-box"><div class="num">${s.strengthSessions}</div><div class="lbl">Séances renfo</div></div>
+    <div class="stat-box"><div class="num">${s.weeklyCompleted}</div><div class="lbl">Quêtes hebdo</div></div>
+    <div class="stat-box"><div class="num">${s.monthlyCompleted}</div><div class="lbl">Quêtes mensuelles</div></div>
+    <div class="stat-box"><div class="num">${s.bestStreak}</div><div class="lbl">Série max (jours)</div></div>
+    <div class="stat-box"><div class="num">${s.maxLevel}</div><div class="lbl">Niveau max</div></div>
+    <div class="stat-box"><div class="num">${s.totalXP}</div><div class="lbl">XP total</div></div>
+    <div class="stat-box"><div class="num">${s.totalGoldEarned}</div><div class="lbl">Or total gagné</div></div>
+  `;
+  const breakdown = [
+    { label: 'Habitudes', count: s.habitsCompleted, color: '#22c55e' },
+    { label: 'Séances renfo', count: s.strengthSessions, color: '#3b82f6' },
+    { label: 'Quêtes hebdo', count: s.weeklyCompleted, color: '#f0c040' },
+    { label: 'Quêtes mensuelles', count: s.monthlyCompleted, color: '#a78bfa' },
+    { label: 'Expéditions', count: state.parcours.expeditionLog.length, color: '#ef4444' },
+    { label: 'Succès', count: unlockedCount, color: '#fbbf24' }
+  ];
+  const maxCount = Math.max(1, ...breakdown.map(b => b.count));
+  document.getElementById('breakdownList').innerHTML = breakdown.map(b => `
+    <div class="breakdown-row">
+      <span class="breakdown-label">${b.label}</span>
+      <div class="breakdown-bar-bg"><div class="breakdown-bar-fill" style="width:${(b.count / maxCount * 100)}%;background:${b.color}"></div></div>
+      <span class="breakdown-count">${b.count}</span>
+    </div>
+  `).join('');
+  const heatmapEl = document.getElementById('heatmap');
+  const today = new Date();
+  const todayStr = todayKey();
+  const weekStart = new Date(today);
+  const day = weekStart.getDay();
+  weekStart.setDate(weekStart.getDate() - (day === 0 ? 6 : day - 1));
+  weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - 11 * 7);
+  let heatHtml = '';
+  for (let d = 0; d < 12 * 7; d++) {
+    const date = new Date(weekStart);
+    date.setDate(date.getDate() + d);
+    const key = date.toISOString().slice(0, 10);
+    const activity = state.stats.activityByDate[key];
+    let count = 0;
+    if (activity) count = activity.habits + activity.strength + activity.weekly + activity.monthly + activity.expeditions;
+    let intensity = 0;
+    if (count >= 1) intensity = 1;
+    if (count >= 3) intensity = 2;
+    if (count >= 5) intensity = 3;
+    if (count >= 8) intensity = 4;
+    const isToday = key === todayStr;
+    heatHtml += `<div class="heat-cell intensity-${intensity} ${isToday ? 'today' : ''}" title="${key} : ${count} action${count > 1 ? 's' : ''}"></div>`;
+  }
+  heatmapEl.innerHTML = heatHtml;
+  const logEl = document.getElementById('activityLog');
+  if (state.activityLog.length === 0) {
+    logEl.innerHTML = '<div class="empty-msg">Aucune activité enregistrée. Commence par cocher une habitude !</div>';
+  } else {
+    const typeIcons = { habits: '📋', strength: '💪', weekly: '📅', monthly: '📆', expeditions: '🚀' };
+    logEl.innerHTML = state.activityLog.slice(0, 30).map(entry => {
+      const icon = typeIcons[entry.type] || '•';
+      const date = new Date(entry.date);
+      const dateStr = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="log-entry">
+          <div class="log-type-icon">${icon}</div>
+          <div class="log-content">
+            <div class="log-label">${entry.label}</div>
+            ${entry.detail ? `<div class="log-detail">${entry.detail}</div>` : ''}
+          </div>
+          <div class="log-date">${dateStr}</div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+function resetAll() {
+  if (state.prefs.confirmBeforeDelete && !confirm('Tout réinitialiser (toutes les pages) ?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+load();
+render();
+</script>
+</body>
+</html>

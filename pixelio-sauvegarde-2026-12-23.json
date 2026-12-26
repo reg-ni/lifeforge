@@ -1,0 +1,280 @@
+{
+  "level": 2,
+  "xp": 53,
+  "gold": 73,
+  "streak": 1,
+  "lastCompleteDate": "Tue Dec 22 2026",
+  "weekStart": "2026-12-20",
+  "monthKey": "2026-12",
+  "weeklyBonusGiven": false,
+  "monthlyBonusGiven": false,
+  "habits": [
+    {
+      "id": 1,
+      "name": "Sport 30 min",
+      "xp": 25,
+      "gold": 10,
+      "done": false
+    },
+    {
+      "id": 2,
+      "name": "Boire 3L d'eau",
+      "xp": 15,
+      "gold": 5,
+      "done": false
+    },
+    {
+      "id": 3,
+      "name": "Lire 20 min",
+      "xp": 20,
+      "gold": 8,
+      "done": false
+    }
+  ],
+  "weekly": [
+    {
+      "id": 101,
+      "name": "🏃 Course à pied",
+      "target": 2,
+      "count": 1,
+      "done": false,
+      "bonusCount": 0,
+      "days": [
+        0,
+        3
+      ],
+      "sessions": [
+        {
+          "date": "2026-12-22",
+          "duration": 65,
+          "note": "9.35km"
+        }
+      ],
+      "linkedMonthlyId": 201
+    },
+    {
+      "id": 102,
+      "name": "💪 Renforcement",
+      "target": 2,
+      "count": 0,
+      "done": false,
+      "bonusCount": 0,
+      "days": [
+        1,
+        4
+      ],
+      "sessions": [],
+      "linkedMonthlyId": 202
+    },
+    {
+      "id": 103,
+      "name": "📖 Lecture",
+      "target": 3,
+      "count": 1,
+      "done": false,
+      "bonusCount": 0,
+      "days": [
+        2,
+        5,
+        6
+      ],
+      "sessions": [
+        {
+          "date": "2026-12-22",
+          "duration": 10,
+          "note": ""
+        }
+      ],
+      "linkedMonthlyId": 203
+    },
+    {
+      "id": 1797972175217,
+      "name": "Etirements",
+      "target": 2,
+      "count": 0,
+      "done": false,
+      "bonusCount": 0,
+      "days": [
+        2,
+        5
+      ],
+      "sessions": [],
+      "linkedMonthlyId": null
+    }
+  ],
+  "monthly": [
+    {
+      "id": 201,
+      "name": "🏃 8 séances de course",
+      "target": 8,
+      "count": 1,
+      "done": false,
+      "bonusCount": 0,
+      "sessions": [
+        {
+          "date": "2026-12-22",
+          "duration": 65,
+          "note": "9.35km"
+        }
+      ]
+    },
+    {
+      "id": 202,
+      "name": "💪 8 séances de renfo",
+      "target": 8,
+      "count": 0,
+      "done": false,
+      "bonusCount": 0,
+      "sessions": []
+    },
+    {
+      "id": 203,
+      "name": "📖 12 séances de lecture",
+      "target": 12,
+      "count": 1,
+      "done": false,
+      "bonusCount": 0,
+      "sessions": [
+        {
+          "date": "2026-12-22",
+          "duration": 10,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "history": [],
+  "ownedItems": [],
+  "avatar": "🧙",
+  "strength": {
+    "equipment": [
+      "none"
+    ],
+    "currentSession": "A",
+    "exerciseState": {},
+    "sessionInProgress": null,
+    "objectives": {
+      "tractions": 0,
+      "pompes": 0,
+      "planche": 0,
+      "wallsit": 0
+    },
+    "sessionHistory": []
+  },
+  "parcours": {
+    "unlockedRegions": [
+      "forest"
+    ],
+    "activeExpedition": {
+      "regionId": "forest",
+      "startedAt": 1798022553092,
+      "durationHours": 2
+    },
+    "expeditionLog": [
+      {
+        "regionId": "forest",
+        "endedAt": "2026-12-23T10:42:04.355Z",
+        "xp": 20,
+        "gold": 15,
+        "loot": null
+      }
+    ],
+    "relics": []
+  },
+  "achievements": [
+    "first_habit",
+    "first_expedition"
+  ],
+  "stats": {
+    "habitsCompleted": 3,
+    "strengthSessions": 0,
+    "weeklyCompleted": 0,
+    "monthlyCompleted": 0,
+    "fullWeeks": 0,
+    "fullMonths": 0,
+    "bestStreak": 1,
+    "maxLevel": 2,
+    "totalXP": 153,
+    "totalGoldEarned": 73,
+    "activityByDate": {
+      "2026-12-22": {
+        "habits": 4,
+        "strength": 0,
+        "weekly": 0,
+        "monthly": 0,
+        "expeditions": 0
+      },
+      "2026-12-23": {
+        "habits": 2,
+        "strength": 0,
+        "weekly": 0,
+        "monthly": 0,
+        "expeditions": 1
+      }
+    }
+  },
+  "activityLog": [
+    {
+      "date": "2026-12-23T10:42:04.519Z",
+      "type": "habits",
+      "label": "🏆 Défi complété : Semaine active",
+      "detail": "+30XP · +15🪙"
+    },
+    {
+      "date": "2026-12-23T10:42:04.518Z",
+      "type": "habits",
+      "label": "🏅 Succès : Premier départ",
+      "detail": "+30XP · +15🪙"
+    },
+    {
+      "date": "2026-12-23T10:42:04.355Z",
+      "type": "expeditions",
+      "label": "Expédition terminée : 🌲 Forêt des Murmures",
+      "detail": "+20XP · +15🪙"
+    },
+    {
+      "date": "2026-12-22T20:40:21.900Z",
+      "type": "habits",
+      "label": "Habitude : Lire 20 min",
+      "detail": "+20XP · +8🪙"
+    },
+    {
+      "date": "2026-12-22T20:40:19.399Z",
+      "type": "habits",
+      "label": "Habitude : Boire 3L d'eau",
+      "detail": "+15XP · +5🪙"
+    },
+    {
+      "date": "2026-12-22T20:40:11.668Z",
+      "type": "habits",
+      "label": "🏅 Succès : Premier pas",
+      "detail": "+10XP · +5🪙"
+    },
+    {
+      "date": "2026-12-22T20:40:11.648Z",
+      "type": "habits",
+      "label": "Habitude : Sport 30 min",
+      "detail": "+25XP · +10🪙"
+    }
+  ],
+  "dailyNotes": {},
+  "customObjectives": [],
+  "completedChallenges": [
+    {
+      "id": "w_habits_5",
+      "completedAt": "2026-12-23T10:42:04.519Z",
+      "xp": 30,
+      "gold": 15
+    }
+  ],
+  "activeBoosts": [],
+  "legendaryRelics": [],
+  "purchaseHistory": [],
+  "prefs": {
+    "soundEnabled": true,
+    "expeditionSpeed": "normal",
+    "weekStartsOn": "monday",
+    "confirmBeforeDelete": true
+  },
+  "lastHabitResetDate": "Wed Dec 23 2026"
+}

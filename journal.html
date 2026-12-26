@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Journal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  
+  /* Filtres */
+  .filter-bar {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .filter-btn {
+    padding: 6px 12px; font-size: 0.75rem; background: #0a1628;
+    border: 2px solid #0f3460; border-radius: 6px; cursor: pointer;
+    color: #a0a0a0; font-weight: bold; transition: all 0.2s;
+  }
+  .filter-btn:hover { border-color: #f0c040; }
+  .filter-btn.active { background: #f0c040; color: #1a1a2e; border-color: #f0c040; }
+  
+  /* Résumé du jour */
+  .today-summary {
+    background: linear-gradient(135deg, #1e3a5f, #0f3460);
+    border: 2px solid #f0c040; border-radius: 10px; padding: 12px;
+    margin-bottom: 12px;
+  }
+  .today-summary h3 { color: #f0c040; font-size: 0.95rem; margin-bottom: 8px; }
+  .today-summary .count { font-size: 1.4rem; color: #f0c040; font-weight: bold; margin-bottom: 4px; }
+  .today-summary .phrase { font-size: 0.8rem; color: #93c5fd; font-style: italic; }
+  .today-breakdown { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .today-chip {
+    font-size: 0.72rem; padding: 2px 8px; background: #0a1628;
+    border-radius: 10px; color: #c0c0c0;
+  }
+  
+  /* Stats rythme */
+  .rhythm-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  @media (min-width: 700px) { .rhythm-grid { grid-template-columns: repeat(4, 1fr); } }
+  .rhythm-box {
+    background: #0f3460; padding: 10px; border-radius: 8px; text-align: center;
+  }
+  .rhythm-box .num { font-size: 1.2rem; color: #f0c040; font-weight: bold; }
+  .rhythm-box .lbl { font-size: 0.7rem; color: #a0a0a0; margin-top: 2px; }
+  
+  /* Timeline */
+  .day-group {
+    margin-bottom: 18px;
+  }
+  .day-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; background: #0a1628; border-radius: 8px;
+    margin-bottom: 8px; border-left: 3px solid #f0c040;
+  }
+  .day-header .date { font-size: 0.9rem; font-weight: bold; color: #f0c040; }
+  .day-header .count { font-size: 0.75rem; color: #a0a0a0; }
+  .day-header.today { border-left-color: #22c55e; }
+  .day-header.today .date { color: #22c55e; }
+  
+  .day-note {
+    background: #0f3460; border-radius: 8px; padding: 10px; margin-bottom: 8px;
+    font-size: 0.8rem; color: #c0c0c0; font-style: italic;
+    border-left: 3px solid #a78bfa;
+  }
+  .day-note .note-label { font-size: 0.7rem; color: #a78bfa; font-style: normal; margin-bottom: 4px; }
+  .day-note textarea {
+    width: 100%; min-height: 40px; padding: 6px;
+    background: #0a1628; border: 1px solid #0f3460; border-radius: 4px;
+    color: #e0e0e0; font-family: inherit; font-size: 0.8rem;
+    resize: vertical;
+  }
+  .day-note textarea:focus { outline: none; border-color: #a78bfa; }
+  .day-note .note-actions { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+  .day-note .note-actions button { padding: 4px 10px; font-size: 0.7rem; }
+  
+  .entry {
+    display: flex; gap: 10px; padding: 8px 10px;
+    background: #0f3460; border-radius: 6px; margin-bottom: 4px;
+    font-size: 0.8rem; align-items: start;
+  }
+  .entry .icon { font-size: 1.1rem; flex-shrink: 0; }
+  .entry .content { flex: 1; min-width: 0; }
+  .entry .label { color: #e0e0e0; }
+  .entry .detail { font-size: 0.72rem; color: #93c5fd; margin-top: 2px; }
+  .entry .time { font-size: 0.68rem; color: #6b7280; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  
+  <div class="grid">
+    <!-- Résumé du jour -->
+    <div class="card full-width">
+      <div class="today-summary" id="todaySummary"></div>
+    </div>
+    
+    <!-- Rythme -->
+    <div class="card full-width">
+      <div class="section-title">📊 Rythme d'activité</div>
+      <div class="rhythm-grid" id="rhythmGrid"></div>
+    </div>
+    
+    <!-- Timeline -->
+    <div class="card full-width">
+      <div class="section-title">
+        <span>📜 Timeline</span>
+        <span class="period-info" id="timelineInfo"></span>
+      </div>
+      <div class="filter-bar" id="filterBar"></div>
+      <div id="timeline"></div>
+    </div>
+    
+    <!-- Export -->
+    <div class="card full-width" style="text-align:center;">
+      <button class="secondary" onclick="exportJournalMarkdown()">📤 Exporter le journal en Markdown</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+// ===== FILTRES =====
+const FILTERS = [
+  { key: 'all', label: 'Tout', icon: '📋' },
+  { key: 'habits', label: 'Habitudes', icon: '📋' },
+  { key: 'strength', label: 'Renforcement', icon: '💪' },
+  { key: 'weekly', label: 'Quêtes hebdo', icon: '📅' },
+  { key: 'monthly', label: 'Quêtes mensuelles', icon: '📆' },
+  { key: 'expeditions', label: 'Expéditions', icon: '🚀' },
+  { key: 'succes', label: 'Succès', icon: '🏅' }
+];
+let currentFilter = 'all';
+
+// ===== DATE HELPERS =====
+function formatDayLabel(dateStr) {
+  const date = new Date(dateStr + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+  const dayBefore = new Date(today); dayBefore.setDate(dayBefore.getDate() - 2);
+  const d = new Date(date); d.setHours(0,0,0,0);
+  
+  if (d.getTime() === today.getTime()) return "Aujourd'hui";
+  if (d.getTime() === yesterday.getTime()) return "Hier";
+  if (d.getTime() === dayBefore.getTime()) return "Avant-hier";
+  return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function isToday(dateStr) {
+  return dateStr === todayKey();
+}
+
+// ===== STATS DE RYTHME =====
+function computeRhythm() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const stats = state.stats.activityByDate;
+  
+  function avgActions(days) {
+    let total = 0;
+    for (let i = 0; i < days; i++) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      const a = stats[key];
+      if (a) total += a.habits + a.strength + a.weekly + a.monthly + a.expeditions;
+    }
+    return (total / days).toFixed(1);
+  }
+  
+  // Meilleur jour de la semaine
+  const byWeekday = [0,0,0,0,0,0,0]; // 0 = lundi
+  Object.entries(stats).forEach(([dateStr, a]) => {
+    const day = new Date(dateStr + 'T00:00:00').getDay();
+    const idx = day === 0 ? 6 : day - 1;
+    byWeekday[idx] += a.habits + a.strength + a.weekly + a.monthly + a.expeditions;
+  });
+  let bestDayIdx = 0, bestDayCount = 0;
+  byWeekday.forEach((c, i) => { if (c > bestDayCount) { bestDayCount = c; bestDayIdx = i; } });
+  const bestDayName = bestDayCount > 0 ? DAY_FULL[bestDayIdx] : '—';
+  
+  // Record d'actions sur une journée
+  let recordDay = '—', recordCount = 0;
+  Object.entries(stats).forEach(([dateStr, a]) => {
+    const c = a.habits + a.strength + a.weekly + a.monthly + a.expeditions;
+    if (c > recordCount) { recordCount = c; recordDay = dateStr; }
+  });
+  
+  // Jours actifs consécutifs (streak d'activité)
+  let activeStreak = 0;
+  let checkDate = new Date(today);
+  while (true) {
+    const key = checkDate.toISOString().slice(0, 10);
+    const a = stats[key];
+    if (a && (a.habits + a.strength + a.weekly + a.monthly + a.expeditions) > 0) {
+      activeStreak++;
+      checkDate.setDate(checkDate.getDate() - 1);
+    } else break;
+  }
+  
+  return {
+    avg7: avgActions(7),
+    avg30: avgActions(30),
+    avg90: avgActions(90),
+    bestDay: bestDayName,
+    activeStreak,
+    recordCount,
+    recordDay
+  };
+}
+
+// ===== GROUPER LES ACTIVITÉS PAR JOUR =====
+function groupActivitiesByDay(filter) {
+  const groups = {};
+  for (const entry of state.activityLog) {
+    const dateKey = entry.date.slice(0, 10);
+    if (!groups[dateKey]) groups[dateKey] = [];
+    // Filtre
+    if (filter !== 'all' && entry.type !== filter) continue;
+    groups[dateKey].push(entry);
+  }
+  // Trier par date décroissante
+  const sortedDays = Object.keys(groups).sort().reverse();
+  return { groups, sortedDays };
+}
+
+// ===== NOTES =====
+function saveDayNote(dateKey) {
+  const ta = document.getElementById('note-' + dateKey);
+  if (!ta) return;
+  setDailyNote(dateKey, ta.value);
+  showToast('📝 Note enregistrée');
+  render();
+}
+function deleteDayNote(dateKey) {
+  if (state.prefs.confirmBeforeDelete && !confirm('Supprimer cette note ?')) return;
+  setDailyNote(dateKey, '');
+  showToast('🗑️ Note supprimée');
+  render();
+}
+
+// ===== FILTRES =====
+function setFilter(key) {
+  currentFilter = key;
+  render();
+}
+
+// ===== RENDU =====
+function render() {
+  renderCharacterHeader();
+  renderTabs('journal');
+  checkAchievements();
+  
+  // Résumé du jour
+  const todayK = todayKey();
+  const todayActivity = state.stats.activityByDate[todayK] || { habits: 0, strength: 0, weekly: 0, monthly: 0, expeditions: 0 };
+  const totalToday = todayActivity.habits + todayActivity.strength + todayActivity.weekly + todayActivity.monthly + todayActivity.expeditions;
+  
+  let phrase = '';
+  if (totalToday === 0) phrase = "Rien pour l'instant. À toi de jouer !";
+  else if (totalToday < 3) phrase = "Bon début ! Tu peux en faire plus.";
+  else if (totalToday < 6) phrase = "Belle journée d'activité !";
+  else if (totalToday < 10) phrase = "Journée très productive !";
+  else phrase = "Journée exceptionnelle ! 🎉";
+  
+  let breakdownChips = '';
+  const chips = [
+    { count: todayActivity.habits, label: 'Habitudes', icon: '📋' },
+    { count: todayActivity.strength, label: 'Renfo', icon: '💪' },
+    { count: todayActivity.weekly, label: 'Hebdo', icon: '📅' },
+    { count: todayActivity.monthly, label: 'Mensuel', icon: '📆' },
+    { count: todayActivity.expeditions, label: 'Expéditions', icon: '🚀' }
+  ];
+  for (const c of chips) {
+    if (c.count > 0) breakdownChips += `<span class="today-chip">${c.icon} ${c.label} : ${c.count}</span>`;
+  }
+  
+  document.getElementById('todaySummary').innerHTML = `
+    <h3>📅 Aujourd'hui — ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+    <div class="count">${totalToday} action${totalToday > 1 ? 's' : ''}</div>
+    <div class="phrase">${phrase}</div>
+    ${breakdownChips ? `<div class="today-breakdown">${breakdownChips}</div>` : ''}
+  `;
+  
+  // Rythme
+  const r = computeRhythm();
+  document.getElementById('rhythmGrid').innerHTML = `
+    <div class="rhythm-box"><div class="num">${r.avg7}</div><div class="lbl">Actions/jour (7j)</div></div>
+    <div class="rhythm-box"><div class="num">${r.avg30}</div><div class="lbl">Actions/jour (30j)</div></div>
+    <div class="rhythm-box"><div class="num">${r.avg90}</div><div class="lbl">Actions/jour (90j)</div></div>
+    <div class="rhythm-box"><div class="num">${r.activeStreak}</div><div class="lbl">Jours actifs de suite</div></div>
+    <div class="rhythm-box"><div class="num">${r.bestDay}</div><div class="lbl">Meilleur jour</div></div>
+    <div class="rhythm-box"><div class="num">${r.recordCount}</div><div class="lbl">Record actions/jour</div></div>
+  `;
+  
+  // Filtres
+  document.getElementById('filterBar').innerHTML = FILTERS.map(f => 
+    `<div class="filter-btn ${currentFilter === f.key ? 'active' : ''}" onclick="setFilter('${f.key}')">${f.icon} ${f.label}</div>`
+  ).join('');
+  
+  // Timeline
+  const { groups, sortedDays } = groupActivitiesByDay(currentFilter);
+  const timelineEl = document.getElementById('timeline');
+  
+  if (sortedDays.length === 0) {
+    timelineEl.innerHTML = '<div class="empty-msg">Aucune activité pour ce filtre.</div>';
+    document.getElementById('timelineInfo').textContent = '';
+    return;
+  }
+  
+  let totalEntries = 0;
+  sortedDays.forEach(day => totalEntries += groups[day].length);
+  document.getElementById('timelineInfo').textContent = `${totalEntries} action${totalEntries > 1 ? 's' : ''} sur ${sortedDays.length} jour${sortedDays.length > 1 ? 's' : ''}`;
+  
+  const typeIcons = { habits: '📋', strength: '💪', weekly: '📅', monthly: '📆', expeditions: '🚀' };
+  
+  let html = '';
+  for (const day of sortedDays) {
+    const entries = groups[day];
+    const note = getDailyNote(day);
+    const isTodayDay = isToday(day);
+    
+    html += `<div class="day-group">`;
+    html += `
+      <div class="day-header ${isTodayDay ? 'today' : ''}">
+        <span class="date">${formatDayLabel(day)}</span>
+        <span class="count">${entries.length} action${entries.length > 1 ? 's' : ''}</span>
+      </div>
+    `;
+    
+    // Note du jour (éditable)
+    html += `
+      <div class="day-note">
+        <div class="note-label">📝 Note du jour</div>
+        <textarea id="note-${day}" placeholder="Écris une réflexion sur cette journée...">${note}</textarea>
+        <div class="note-actions">
+          ${note ? `<button class="secondary" onclick="deleteDayNote('${day}')">Supprimer</button>` : ''}
+          <button onclick="saveDayNote('${day}')">💾 Enregistrer</button>
+        </div>
+      </div>
+    `;
+    
+    // Entrées
+    for (const entry of entries) {
+      const icon = typeIcons[entry.type] || '•';
+      const time = new Date(entry.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      html += `
+        <div class="entry">
+          <div class="icon">${icon}</div>
+          <div class="content">
+            <div class="label">${entry.label}</div>
+            ${entry.detail ? `<div class="detail">${entry.detail}</div>` : ''}
+          </div>
+          <div class="time">${time}</div>
+        </div>
+      `;
+    }
+    
+    html += `</div>`;
+  }
+  timelineEl.innerHTML = html;
+}
+
+// ===== EXPORT MARKDOWN =====
+function exportJournalMarkdown() {
+  const { groups, sortedDays } = groupActivitiesByDay('all');
+  const typeIcons = { habits: '📋', strength: '💪', weekly: '📅', monthly: '📆', expeditions: '🚀' };
+  
+  let md = `# Journal Pixelio\n\n`;
+  md += `Exporté le ${new Date().toLocaleString('fr-FR')}\n\n`;
+  md += `---\n\n`;
+  
+  for (const day of sortedDays) {
+    const entries = groups[day];
+    md += `## ${formatDayLabel(day)} (${day})\n\n`;
+    
+    const note = getDailyNote(day);
+    if (note) {
+      md += `> 📝 ${note}\n\n`;
+    }
+    
+    for (const entry of entries) {
+      const icon = typeIcons[entry.type] || '•';
+      const time = new Date(entry.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      md += `- ${icon} **${time}** — ${entry.label}`;
+      if (entry.detail) md += ` (${entry.detail})`;
+      md += `\n`;
+    }
+    md += `\n`;
+  }
+  
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pixelio-journal-${new Date().toISOString().slice(0, 10)}.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('📤 Journal exporté');
+}
+
+// ===== RESET =====
+function resetAll() {
+  if (state.prefs.confirmBeforeDelete && !confirm('Tout réinitialiser (toutes les pages) ?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// ===== INIT =====
+load();
+render();
+</script>
+</body>
+</html>

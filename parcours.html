@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="Lifeforge — Forges ta vie jour après jour">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lifeforge">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lifeforge - Parcours</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+  .app { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; text-align: center; color: #f0c040; margin-bottom: 16px; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .grid .full-width { grid-column: 1 / -1; }
+  .card { background: #16213e; border: 2px solid #0f3460; border-radius: 12px; padding: 16px; box-shadow: 0 4px 0 #0a1628; }
+  .character-area { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 64px; height: 64px; background: #0f3460; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #f0c040; flex-shrink: 0; }
+  .stats { flex: 1; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .bar-bg { background: #0a1628; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f0c040, #e8a020); border-radius: 6px; transition: width 0.3s; }
+  .gold { color: #f0c040; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f0c040; color: #1a1a2e; padding: 10px 22px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 1000; text-align: center; max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+  .section-title { font-size: 0.8rem; color: #a0a0a0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .period-info { font-size: 0.7rem; color: #6b7280; text-transform: none; letter-spacing: 0; }
+  .empty-msg { font-size: 0.8rem; color: #6b7280; font-style: italic; text-align: center; padding: 8px; }
+  button { background: #f0c040; color: #1a1a2e; border: none; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  button:hover { background: #e8a020; }
+  button:active { transform: scale(0.96); }
+  button.secondary { background: transparent; border: 2px solid #0f3460; color: #a0a0a0; }
+  button.secondary:hover { border-color: #f0c040; color: #f0c040; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 80px; padding: 10px; text-align: center; font-size: 0.8rem; background: #0f3460; border-radius: 8px; cursor: pointer; color: #a0a0a0; font-weight: bold; transition: all 0.2s; border: 2px solid transparent; text-decoration: none; display: block; }
+  .tab:hover { color: #f0c040; }
+  .tab.active { background: #f0c040; color: #1a1a2e; }
+  .map-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 700px) { .map-grid { grid-template-columns: repeat(2, 1fr); } }
+  .region-card { background: #0f3460; padding: 12px; border-radius: 10px; border: 2px solid transparent; position: relative; transition: all 0.2s; }
+  .region-card.unlocked { border-color: #22c55e; }
+  .region-card.active { border-color: #f0c040; background: linear-gradient(135deg, #0f3460, #1e3a5f); }
+  .region-card.locked { opacity: 0.6; border-color: #0a1628; }
+  .region-card.locked .region-name { color: #6b7280; }
+  .region-card.locked .region-desc { color: #4b5563; }
+  .region-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; gap: 8px; }
+  .region-name { font-size: 0.95rem; font-weight: bold; color: #f0c040; flex: 1; }
+  .region-status { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; white-space: nowrap; }
+  .region-status.unlocked { background: #22c55e; color: #0a1628; }
+  .region-status.active { background: #f0c040; color: #1a1a2e; }
+  .region-status.locked { background: #0a1628; color: #6b7280; }
+  .region-desc { font-size: 0.78rem; color: #c0c0c0; margin-bottom: 8px; font-style: italic; }
+  .region-bonus { font-size: 0.78rem; color: #93c5fd; margin-bottom: 8px; }
+  .region-expedition { font-size: 0.75rem; color: #a0a0a0; background: #0a1628; padding: 8px; border-radius: 6px; margin-bottom: 8px; }
+  .region-expedition .exp-line { display: flex; justify-content: space-between; margin-bottom: 2px; }
+  .region-expedition .exp-line:last-child { margin-bottom: 0; }
+  .region-actions { display: flex; gap: 6px; }
+  .region-actions button { flex: 1; padding: 6px 10px; font-size: 0.8rem; }
+  .btn-unlock { background: #f0c040; color: #1a1a2e; }
+  .btn-unlock:hover { background: #e8a020; }
+  .btn-expedition { background: #22c55e; color: #0a1628; }
+  .btn-expedition:hover { background: #16a34a; }
+  .btn-expedition:disabled { opacity: 0.4; }
+  .expedition-progress { background: #0a1628; border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 0.75rem; }
+  .expedition-progress .time-left { color: #f0c040; font-weight: bold; }
+  .expedition-bar-bg { background: #16213e; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .expedition-bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #f0c040); border-radius: 4px; transition: width 0.5s; }
+  .bonus-summary { background: #0a1628; padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.8rem; }
+  .bonus-summary .line { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .bonus-summary .line:last-child { margin-bottom: 0; }
+  .bonus-summary .value { color: #22c55e; font-weight: bold; }
+  .relic-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #0f3460; border-radius: 6px; margin-bottom: 6px; font-size: 0.85rem; }
+  .relic-item:last-child { margin-bottom: 0; }
+  .relic-name { color: #f0c040; font-weight: bold; }
+  .relic-date { font-size: 0.7rem; color: #6b7280; }
+  .log-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #0f3460; border-radius: 6px; margin-bottom: 6px; font-size: 0.8rem; gap: 8px; }
+  .log-item:last-child { margin-bottom: 0; }
+  .log-left { flex: 1; }
+  .log-region { color: #c0c0c0; }
+  .log-date { font-size: 0.7rem; color: #6b7280; }
+  .log-rewards { color: #f0c040; font-weight: bold; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚔️ LIFEFORGE</h1>
+  <div class="card" id="characterCard" style="margin-bottom:14px;"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid">
+    <div class="card full-width">
+      <div class="section-title">✨ Bonus passifs actuels</div>
+      <div class="bonus-summary" id="bonusSummary"></div>
+    </div>
+    <div class="card full-width">
+      <div class="section-title">
+        <span>🗺️ Carte du monde</span>
+        <span class="period-info" id="mapInfo"></span>
+      </div>
+      <div class="map-grid" id="mapGrid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🏺 Reliques trouvées</div>
+      <div id="relicsList"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">📜 Journal d'expéditions</div>
+      <div id="expeditionLog"></div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <button class="secondary" onclick="resetAll()">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+function unlockRegion(regionId) {
+  const region = REGIONS.find(r => r.id === regionId);
+  if (!region) return;
+  if (state.parcours.unlockedRegions.includes(regionId)) { showToast("Déjà débloquée"); return; }
+  if (state.gold < region.cost) { showToast("Pas assez de pièces !"); return; }
+  state.gold -= region.cost;
+  state.parcours.unlockedRegions.push(regionId);
+  logActivity('expeditions', `Région débloquée : ${region.name}`, `-${region.cost}🪙`);
+  checkAchievements();
+  showToast(`🗺️ ${region.name} débloquée ! ${region.bonus.label}`);
+  save(); render();
+}
+function startExpedition(regionId) {
+  if (state.mood <= 0) {
+    showToast("😢 Ton personnage est déprimé. Remonte son humeur avant de partir à l'aventure !");
+    return;
+  }
+  if (state.parcours.activeExpedition) { showToast("Une expédition est déjà en cours"); return; }
+  const region = REGIONS.find(r => r.id === regionId);
+  if (!region) return;
+  if (!state.parcours.unlockedRegions.includes(regionId)) { showToast("Région non débloquée"); return; }
+  const durationHours = getExpeditionDuration(region);
+  state.parcours.activeExpedition = { regionId, startedAt: Date.now(), durationHours };
+  showToast(`🚀 Expédition lancée : ${region.name} (${durationHours}h)`);
+  save(); render();
+}
+function formatDuration(ms) {
+  if (ms <= 0) return "Terminée";
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}h ${m.toString().padStart(2, '0')}m`;
+  if (m > 0) return `${m}m ${s.toString().padStart(2, '0')}s`;
+  return `${s}s`;
+}
+function render() {
+  renderCharacterHeader();
+  renderTabs('parcours');
+  checkExpedition();
+  const xpBonus = getParcoursBonus('xp');
+  const goldBonus = getParcoursBonus('gold');
+  document.getElementById('bonusSummary').innerHTML = `
+    <div class="line"><span>Bonus XP (habitudes)</span><span class="value">+${xpBonus}%</span></div>
+    <div class="line"><span>Bonus or (habitudes)</span><span class="value">+${goldBonus}%</span></div>
+    <div class="line"><span>Régions débloquées</span><span class="value">${state.parcours.unlockedRegions.length} / ${REGIONS.length}</span></div>
+  `;
+  document.getElementById('mapInfo').textContent = `${state.parcours.unlockedRegions.length} / ${REGIONS.length} régions`;
+  const mapGrid = document.getElementById('mapGrid');
+  mapGrid.innerHTML = REGIONS.map(region => {
+    const unlocked = state.parcours.unlockedRegions.includes(region.id);
+    const active = state.parcours.activeExpedition && state.parcours.activeExpedition.regionId === region.id;
+    const canAfford = state.gold >= region.cost;
+    let statusClass = 'locked', statusText = '🔒 Verrouillée';
+    if (unlocked) { statusClass = 'unlocked'; statusText = '✓ Débloquée'; }
+    if (active) { statusClass = 'active'; statusText = '🚀 En cours'; }
+    const cardClass = unlocked ? (active ? 'active' : 'unlocked') : 'locked';
+    let actionHtml = '';
+    if (!unlocked) {
+      actionHtml = `<button class="btn-unlock" onclick="unlockRegion('${region.id}')" ${canAfford ? '' : 'disabled'}>🔓 Débloquer (${region.cost} 🪙)</button>`;
+    } else if (active) {
+      actionHtml = `<button class="btn-expedition" disabled>🚀 En cours...</button>`;
+    } else if (state.parcours.activeExpedition) {
+      actionHtml = `<button class="btn-expedition" disabled>Autre expédition en cours</button>`;
+    } else {
+      actionHtml = `<button class="btn-expedition" onclick="startExpedition('${region.id}')">🚀 Lancer expédition</button>`;
+    }
+    let progressHtml = '';
+    if (active) {
+      const exp = state.parcours.activeExpedition;
+      const endTime = exp.startedAt + exp.durationHours * 3600 * 1000;
+      const remaining = endTime - Date.now();
+      const total = exp.durationHours * 3600 * 1000;
+      const elapsed = total - Math.max(0, remaining);
+      const pct = Math.min(100, (elapsed / total) * 100);
+      progressHtml = `
+        <div class="expedition-progress">
+          <div>Retour dans <span class="time-left">${formatDuration(remaining)}</span></div>
+          <div class="expedition-bar-bg"><div class="expedition-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }
+    return `
+      <div class="region-card ${cardClass}">
+        <div class="region-header">
+          <span class="region-name">${region.name}</span>
+          <span class="region-status ${statusClass}">${statusText}</span>
+        </div>
+        <div class="region-desc">${region.desc}</div>
+        ${unlocked ? `<div class="region-bonus">✨ ${region.bonus.label}</div>` : ''}
+        <div class="region-expedition">
+          <div class="exp-line"><span>⏱️ Durée</span><span>${region.expedition.duration}h</span></div>
+          <div class="exp-line"><span>⭐ XP</span><span>+${region.expedition.xp}</span></div>
+          <div class="exp-line"><span>🪙 Or</span><span>+${region.expedition.gold}</span></div>
+          <div class="exp-line"><span>🎁 Butin</span><span>${Math.round(region.expedition.lootChance * 100)}% ${region.expedition.loot}</span></div>
+        </div>
+        <div class="region-actions">${actionHtml}</div>
+        ${progressHtml}
+      </div>
+    `;
+  }).join('');
+  const relicsList = document.getElementById('relicsList');
+  if (state.parcours.relics.length === 0) {
+    relicsList.innerHTML = '<div class="empty-msg">Aucune relique trouvée. Lance des expéditions !</div>';
+  } else {
+    relicsList.innerHTML = state.parcours.relics.map(r => `
+      <div class="relic-item">
+        <span class="relic-name">${r.name}</span>
+        <span class="relic-date">${new Date(r.foundAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>
+      </div>
+    `).join('');
+  }
+  const logEl = document.getElementById('expeditionLog');
+  if (state.parcours.expeditionLog.length === 0) {
+    logEl.innerHTML = '<div class="empty-msg">Aucune expédition terminée.</div>';
+  } else {
+    logEl.innerHTML = state.parcours.expeditionLog.slice(0, 10).map(entry => {
+      const region = REGIONS.find(r => r.id === entry.regionId);
+      const rewards = `+${entry.xp}XP · +${entry.gold}🪙${entry.loot ? ' · ' + entry.loot : ''}`;
+      return `
+        <div class="log-item">
+          <div class="log-left">
+            <div class="log-region">${region ? region.name : entry.regionId}</div>
+            <div class="log-date">${new Date(entry.endedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+          </div>
+          <div class="log-rewards">${rewards}</div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+function resetAll() {
+  if (state.prefs.confirmBeforeDelete && !confirm('Tout réinitialiser (toutes les pages) ?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+load();
+render();
+setInterval(() => {
+  if (state.parcours && state.parcours.activeExpedition) { checkExpedition(); render(); }
+}, 1000);
+</script>
+</body>
+</html>
